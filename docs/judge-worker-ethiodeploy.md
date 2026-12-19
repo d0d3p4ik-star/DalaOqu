@@ -15,25 +15,48 @@ EthioDeploy (https://ethiodeploy.com) — PaaS: подключаете GitHub, �
 
 Локально тот же образ: `docker build -f apps/judge-worker/Dockerfile -t dalaoqu-judge .`
 
-## Настройка проекта
+## Настройка проекта (точные значения)
 
-1. ethiodeploy.com → войти → установить их GitHub App только для репозитория `d0d3p4ik-star/DalaOqu`.
-2. New project → репозиторий `DalaOqu`, тип **Web Service** (воркеру нужен входящий HTTPS — тип «Worker» без HTTP не подходит).
-3. Settings → **Build & Deploy**:
-   * **Root Directory**: пусто (корень репозитория);
-   * **Builder**: `Dockerfile`;
-   * **Dockerfile Path**: `apps/judge-worker/Dockerfile`;
-   * **Start Command**: пусто;
-   * Watch paths (если есть): `apps/judge-worker/**`, `packages/shared/**` — чтобы изменения сайта не пересобирали воркер.
-4. Environment Variables (отметьте **Runtime only**):
+1. ethiodeploy.com → установить их GitHub App только для репозитория `d0d3p4ik-star/DalaOqu`.
+2. New project → репозиторий `DalaOqu`, тип **Web Service** (воркеру нужен входящий HTTPS; тип «Background worker» без HTTP не подходит).
+3. **Settings → Build & Deploy**:
+
+   | Настройка | Значение |
+   |---|---|
+   | Builder | **Dockerfile** (не Auto и не auto-detect: Dockerfile лежит не в корне) |
+   | Root Directory | **пусто** — корень репозитория; это и контекст сборки |
+   | Dockerfile Path | `apps/judge-worker/Dockerfile` |
+   | Install Command / Build Command | пусто (для Dockerfile не используются) |
+   | Start Command | **пусто** или `node /app/server.js` |
+   | Health Check Path | `/health` |
+   | Watch paths (если есть) | `apps/judge-worker/**`, `packages/shared/**` |
+
+   Если в проекте есть вкладка **Services** — откройте сервис воркера и проверьте там те же Start Command и
+   Root Directory: настройки сервиса перекрывают настройки проекта.
+
+4. **Environment Variables** (отметьте **Runtime only**):
 
    | Переменная | Значение |
    |---|---|
    | `JUDGE_WORKER_SECRET` | из `.data/vercel-secrets.local.env` на вашем компьютере — то же значение, что в Vercel |
    | `JUDGE_CONCURRENCY` | `1` на тарифе Free (256 МБ), `2` на Pro |
 
-5. Deploy. Затем откройте `https://<slug>.ethiodeploy.app/health` — ожидается `"status":"ok","sandbox":"container"`.
+   `PORT` не задавайте — платформа ставит его сама, воркер слушает `0.0.0.0:$PORT`.
+
+5. **Redeploy** (с очисткой кэша сборки, если есть такая опция). В логах должно появиться
+   `[worker] DalaOqu Judge Worker 1.0.0 on :3000 — sandbox=container`, а `https://<slug>.ethiodeploy.app/health`
+   — вернуть `"status":"ok","sandbox":"container"`.
 6. Пришлите мне адрес — я пропишу `JUDGE_WORKER_URL` в Vercel и проверю отправку решений на сайте.
+
+### Ошибка `npm error enoent Could not read package.json: /app/package.json`
+
+Причина: по документации EthioDeploy «a Start Command replaces the image's `CMD`», а для Node-репозиториев
+по умолчанию используется `npm start`. В образе в `/app` лежал только `server.js`, поэтому `npm start` падал.
+
+Исправлено двумя способами: в образе теперь есть `/app/package.json` со скриптом
+`"start": "node /app/server.js"`, так что `npm start` тоже запускает воркер; и правильная настройка —
+пустой Start Command или `node /app/server.js`. Оба способа проверены на настоящем контейнере в
+GitHub Actions (workflow `judge-worker container`).
 
 ## Ограничения, которые нужно знать
 
