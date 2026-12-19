@@ -15,13 +15,13 @@ const schema = z.object({
   mfaCode: z.string().trim().max(10).optional(),
 });
 
-const MAX_FAILURES = 5;
-const LOCK_MINUTES = 15;
+const MAX_FAILURES = 8;
+const LOCK_MINUTES = 10;
 
 export const POST = route(async ({ req, ip }) => {
   const body = await readBody(req, schema, 8 * 1024);
-  await rateLimit(`login:ip:${ip ?? "unknown"}`, 30, 300);
-  await rateLimit(`login:id:${body.identifier}`, 12, 900);
+  await rateLimit(`login:ip:${ip ?? "unknown"}`, 60, 300);
+  await rateLimit(`login:id:${body.identifier}`, 20, 900);
 
   const user = await prisma.user.findFirst({
     where: { OR: [{ email: body.identifier }, { username: body.identifier }] },

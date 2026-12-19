@@ -28,7 +28,7 @@ const schema = z
  * registrations cannot exceed key limits.
  */
 export const POST = route(async ({ req, ip }) => {
-  await rateLimit(`register:ip:${ip ?? "unknown"}`, 10, 900);
+  await rateLimit(`register:ip:${ip ?? "unknown"}`, 30, 900);
   const body = await readBody(req, schema, 16 * 1024);
   if (!(await getSettings()).teacherRegistrationOpen) throw E.forbidden("SCHOOL_NOT_ACTIVE", "Teacher registration is closed");
 

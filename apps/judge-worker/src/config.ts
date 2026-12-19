@@ -2,7 +2,8 @@ import os from "node:os";
 import path from "node:path";
 
 export const config = {
-  port: Number(process.env.JUDGE_PORT ?? process.env.PORT ?? 4100),
+  // PaaS hosts (e.g. EthioDeploy) inject PORT and route traffic to it, so PORT wins.
+  port: Number(process.env.PORT ?? process.env.JUDGE_PORT ?? 4100),
   secret: process.env.JUDGE_WORKER_SECRET ?? "",
   concurrency: Math.max(1, Math.min(16, Number(process.env.JUDGE_CONCURRENCY ?? 2))),
   maxQueue: Number(process.env.JUDGE_MAX_QUEUE ?? 500),

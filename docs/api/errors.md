@@ -30,7 +30,7 @@ Every error uses the same envelope:
 | HTTP | Code | When |
 |---|---|---|
 | 401 | `INVALID_CREDENTIALS` | Wrong identifier or password (uniform response, no enumeration). |
-| 403 | `ACCOUNT_LOCKED` | 5 failed logins → locked for 15 minutes. |
+| 403 | `ACCOUNT_LOCKED` | 8 failed logins → locked for 10 minutes. |
 | 403 | `ACCOUNT_SUSPENDED` | Account suspended by the Super Admin. |
 | 401 | `MFA_REQUIRED` | TOTP code required for this account. |
 | 401/422 | `MFA_INVALID` | Wrong TOTP code. |

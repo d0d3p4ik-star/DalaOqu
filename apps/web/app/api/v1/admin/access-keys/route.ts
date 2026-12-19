@@ -4,6 +4,7 @@ import { route, readBody, readQuery, created, E } from "@/lib/server/api";
 import { requireSuperAdmin } from "@/lib/server/rbac";
 import { generateAccessKey } from "@/lib/server/keys";
 import { audit } from "@/lib/server/audit";
+import { encryptSecret } from "@/lib/server/crypto";
 import { dateish, serializeKey } from "@/lib/server/admin";
 
 const listQ = z.object({
@@ -33,8 +34,8 @@ const createSchema = z.object({
 });
 
 /**
- * Generate one or more keys. The raw values are returned ONLY in this
- * response; the database stores SHA-256 hashes and a short hint.
+ * Generate one or more keys. Lookups use the SHA-256 hash; the raw key is also
+ * stored encrypted (AES-256-GCM) so the Super Admin can view it again later.
  */
 export const POST = route(async ({ req, ip }) => {
   const admin = await requireSuperAdmin();
@@ -55,6 +56,7 @@ export const POST = route(async ({ req, ip }) => {
           schoolId: school.id,
           keyHash: g.hash,
           keyHint: g.hint,
+          keyCiphertext: encryptSecret(g.raw),
           createdById: admin.id,
           expiresAt: body.expiresAt ?? null,
           maxActivations: max,
@@ -66,5 +68,5 @@ export const POST = route(async ({ req, ip }) => {
       await audit({ actorId: admin.id, actorLabel: admin.email, action: "key.generated", targetType: "AccessKey", targetId: k.id, schoolId: school.id, metadata: { keyType: body.type, maxActivations: max, hint: g.hint }, ip }, tx);
     }
   });
-  return created({ keys: results.map((r) => ({ ...r.key, rawKey: r.raw })), notice: "Raw keys are shown only once." });
+  return created({ keys: results.map((r) => ({ ...r.key, rawKey: r.raw })), notice: "Keys can be viewed again by the Super Admin." });
 });

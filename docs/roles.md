@@ -53,5 +53,5 @@ history remains readable and nothing is deleted. Running rooms can still be paus
   sessions”, password change, suspension).
 * CSRF: every mutating request must carry `x-dalaoqu-csrf: 1` (not settable by cross-site forms; blocked
   by CORS for cross-origin scripts) and a matching `Origin` when present.
-* Passwords: Argon2id (m=19 MiB, t=2, p=1). Lockout after 5 failures for 15 minutes; DB-backed rate
+* Passwords: Argon2id (m=19 MiB, t=2, p=1). Lockout after 8 failures for 10 minutes; DB-backed rate
   limits per IP and identifier. Optional TOTP MFA (secret encrypted with AES-256-GCM).

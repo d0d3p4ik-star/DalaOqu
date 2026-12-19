@@ -1,4 +1,4 @@
-import { Wordmark, DalaAiLogo, ATTRIBUTION } from "@/components/brand";
+import { Wordmark, DalaAiLogo, AttributionText } from "@/components/brand";
 import { LocaleSwitch } from "@/components/locale-switch";
 import { getT } from "@/lib/i18n/server";
 
@@ -14,7 +14,7 @@ export default async function AuthLayout({ children }: { children: React.ReactNo
         <div className="flex flex-1 items-center justify-center py-10">
           <div className="w-full max-w-[400px]">{children}</div>
         </div>
-        <div className="text-[12px] text-muted lg:hidden">{ATTRIBUTION}</div>
+        <div className="text-[12px] text-muted lg:hidden"><AttributionText /></div>
       </div>
       <aside className="relative hidden flex-col justify-between overflow-hidden border-l border-line bg-card px-12 py-12 lg:flex">
         <div className="grid-paper pointer-events-none absolute inset-0 opacity-[0.45] [mask-image:linear-gradient(to_bottom,black,transparent_75%)]" />
@@ -35,7 +35,7 @@ export default async function AuthLayout({ children }: { children: React.ReactNo
           </div>
         </div>
         <div className="relative flex items-end justify-between gap-6">
-          <div className="text-[12.5px] text-muted">{ATTRIBUTION}</div>
+          <div className="text-[12.5px] text-muted"><AttributionText /></div>
           <DalaAiLogo height={26} />
         </div>
       </aside>

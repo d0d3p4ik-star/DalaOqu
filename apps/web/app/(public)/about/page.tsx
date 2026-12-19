@@ -1,5 +1,5 @@
 import { getT } from "@/lib/i18n/server";
-import { ATTRIBUTION, DalaAiLogo, Wordmark } from "@/components/brand";
+import { AttributionText, CREATOR_INSTAGRAM, DalaAiLogo, Wordmark } from "@/components/brand";
 import { DocList, DocPage, DocSection } from "@/components/public/doc-page";
 
 export async function generateMetadata() {
@@ -25,7 +25,10 @@ export default async function AboutPage() {
           <div>
             <Wordmark href={null} size="lg" />
             <p className="mt-3 text-[14px] text-ink-2">{t("public.aboutPage.creator")}</p>
-            <p className="mt-1 text-[13px] text-muted">{ATTRIBUTION}</p>
+            <a href={CREATOR_INSTAGRAM} target="_blank" rel="noopener noreferrer" className="mt-1 inline-block text-[13.5px] font-medium text-accent hover:underline">
+              {t("public.aboutPage.instagram")} · @amirisimus
+            </a>
+            <p className="mt-1 text-[13px] text-muted"><AttributionText /></p>
           </div>
           <DalaAiLogo height={44} />
         </div>

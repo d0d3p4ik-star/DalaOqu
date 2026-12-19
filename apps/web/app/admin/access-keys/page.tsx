@@ -7,10 +7,8 @@ import { Select } from "@/components/ui/form";
 import { StatusBadge, Badge } from "@/components/ui/badge";
 import { EmptyState, LoadingBlock, PageHeader, Alert } from "@/components/ui/misc";
 import { Table, THead, Th, Tr, Td } from "@/components/ui/table";
-import { ConfirmDialog } from "@/components/ui/confirm";
-import { useToast } from "@/components/ui/toast";
-import { api } from "@/lib/client/api";
-import { useAction, useApi } from "@/lib/client/hooks";
+import { useApi } from "@/lib/client/hooks";
+import { KeyRowActions, KeyValueCell } from "@/components/admin/key-actions";
 import { useI18n } from "@/lib/i18n/client";
 import { fmtDate } from "@/lib/format";
 import { KeyGenerateDialog } from "../admin-dialogs";
@@ -19,6 +17,7 @@ interface KeyRow {
   id: string;
   type: string;
   hint: string;
+  rawKey: string | null;
   schoolName: string | null;
   status: string;
   activations: number;
@@ -31,17 +30,14 @@ interface KeyRow {
 
 export default function AccessKeysPage() {
   const { t, locale } = useI18n();
-  const toast = useToast();
   const [type, setType] = useState("");
   const [schoolId, setSchoolId] = useState("");
   const [gen, setGen] = useState(false);
-  const [revoke, setRevoke] = useState<KeyRow | null>(null);
   const schools = useApi<{ items: { id: string; name: string }[] }>("admin/schools");
   const params = new URLSearchParams();
   if (type) params.set("type", type);
   if (schoolId) params.set("schoolId", schoolId);
   const { data, reload } = useApi<{ items: KeyRow[] }>(`admin/access-keys?${params}`);
-  const { busy, run } = useAction();
 
   return (
     <div>
@@ -84,10 +80,7 @@ export default function AccessKeysPage() {
             <tbody>
               {data.items.map((k) => (
                 <Tr key={k.id}>
-                  <Td mono>
-                    {k.hint}
-                    {k.description && <div className="font-sans text-[11.5px] text-muted">{k.description}</div>}
-                  </Td>
+                  <Td><KeyValueCell k={k} /></Td>
                   <Td><Badge tone="outline">{t(`keyType.${k.type}`)}</Badge></Td>
                   <Td className="text-ink-2">{k.schoolName}</Td>
                   <Td><StatusBadge status={k.status} /></Td>
@@ -95,9 +88,7 @@ export default function AccessKeysPage() {
                   <Td className="text-ink-2">{fmtDate(k.expiresAt, locale)}</Td>
                   <Td className="text-ink-2">{fmtDate(k.createdAt, locale)}</Td>
                   <Td align="right">
-                    {k.status === "ACTIVE" && (
-                      <Button size="sm" variant="ghost" className="text-error" onClick={() => setRevoke(k)}>{t("admin.keys.revoke")}</Button>
-                    )}
+                    <KeyRowActions k={k} onChanged={reload} />
                   </Td>
                 </Tr>
               ))}
@@ -106,23 +97,6 @@ export default function AccessKeysPage() {
         )}
       </Card>
       <KeyGenerateDialog open={gen} onClose={() => setGen(false)} onGenerated={reload} />
-      <ConfirmDialog
-        open={!!revoke}
-        onClose={() => setRevoke(null)}
-        danger
-        busy={busy}
-        title={t("admin.keys.revokeTitle")}
-        text={t("admin.keys.revokeText", { hint: revoke?.hint ?? "" })}
-        confirmLabel={t("admin.keys.revoke")}
-        onConfirm={() =>
-          run(async () => {
-            await api(`admin/access-keys/${revoke!.id}/revoke`, { body: {} });
-            toast(t("admin.keys.revoked"));
-            setRevoke(null);
-            reload();
-          })
-        }
-      />
     </div>
   );
 }

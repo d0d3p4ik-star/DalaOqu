@@ -2,7 +2,7 @@ import Link from "next/link";
 import { getT } from "@/lib/i18n/server";
 import { getSessionUser } from "@/lib/server/session";
 import { homeFor } from "@/lib/server/users";
-import { Wordmark, DalaAiLogo, ATTRIBUTION } from "@/components/brand";
+import { Wordmark, DalaAiLogo, AttributionText } from "@/components/brand";
 import { LocaleSwitch } from "@/components/locale-switch";
 import { ButtonLink } from "@/components/ui/button";
 
@@ -48,7 +48,7 @@ export default async function PublicLayout({ children }: { children: React.React
             <div className="mt-6 flex items-center gap-3">
               <DalaAiLogo height={26} />
             </div>
-            <p className="mt-3 text-[12.5px] text-muted">{ATTRIBUTION}</p>
+            <p className="mt-3 text-[12.5px] text-muted"><AttributionText /></p>
           </div>
           <div>
             <div className="mb-3 text-[12px] font-medium uppercase tracking-[0.06em] text-muted">{t("public.footer.product")}</div>
@@ -72,7 +72,7 @@ export default async function PublicLayout({ children }: { children: React.React
         <div className="border-t border-line">
           <div className="mx-auto flex max-w-[1160px] flex-wrap items-center justify-between gap-2 px-5 py-4 text-[12px] text-muted lg:px-8">
             <span>© {new Date().getFullYear()} DalaOqu</span>
-            <span>{ATTRIBUTION}</span>
+            <span><AttributionText /></span>
           </div>
         </div>
       </footer>

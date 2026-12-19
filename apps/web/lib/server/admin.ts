@@ -4,6 +4,7 @@ import { prisma } from "@dalaoqu/database";
 import { E } from "./api";
 import { effectiveSchoolStatus } from "./session";
 import { keyState } from "./keys";
+import { decryptSecret } from "./crypto";
 
 export const dateish = z
   .union([z.string().datetime({ offset: true }), z.string().regex(/^\d{4}-\d{2}-\d{2}$/), z.null()])
@@ -66,11 +67,21 @@ export function serializeSchool(
 }
 
 /** Never include keyHash in any response. */
+function revealKey(blob: string | null | undefined): string | null {
+  if (!blob) return null;
+  try {
+    return decryptSecret(blob);
+  } catch {
+    return null; // e.g. SESSION_SECRET was rotated
+  }
+}
+
 export function serializeKey(k: {
   id: string;
   type: string;
   schoolId: string;
   keyHint: string;
+  keyCiphertext?: string | null;
   createdAt: Date;
   expiresAt: Date | null;
   maxActivations: number | null;
@@ -87,6 +98,8 @@ export function serializeKey(k: {
     schoolId: k.schoolId,
     schoolName: k.school?.name ?? null,
     hint: k.keyHint,
+    /** Full key for the Super Admin; null for keys created before keys were stored encrypted. */
+    rawKey: revealKey(k.keyCiphertext),
     createdAt: k.createdAt,
     createdBy: k.createdBy?.fullName ?? null,
     expiresAt: k.expiresAt,

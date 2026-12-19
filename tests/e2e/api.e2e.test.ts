@@ -100,7 +100,7 @@ describe("schools, access keys and teacher registration", () => {
     expect(r.status).toBe(201);
     return r.body.data.keys[0];
   }
-  it("generates keys; raw value is returned once and never the hash", async () => {
+  it("generates keys; the Super Admin can view them again, never the hash", async () => {
     st.schA = await keys("SCHOOL_ACCESS", st.schoolA, { maxActivations: null });
     st.invA = await keys("TEACHER_INVITATION", st.schoolA);
     st.invA2 = await keys("TEACHER_INVITATION", st.schoolA);
@@ -112,8 +112,15 @@ describe("schools, access keys and teacher registration", () => {
     expect(st.invA.rawKey).toMatch(/^DALA-TCH-/);
     const list = await admin.get(`admin/access-keys?schoolId=${st.schoolA}`);
     const blob = JSON.stringify(list.body);
-    expect(blob).not.toContain(st.schA.rawKey);
-    expect(blob).not.toMatch(/keyHash/);
+    expect(list.body.data.items.find((k: any) => k.id === st.schA.id).rawKey).toBe(st.schA.rawKey);
+    expect(blob).not.toMatch(/keyHash|keyCiphertext/);
+    // teachers never see keys
+    expect((await new Client().get(`admin/access-keys`)).status).toBe(401);
+    // permanent deletion
+    const extra = await keys("TEACHER_INVITATION", st.schoolA);
+    expect((await admin.del(`admin/access-keys/${extra.id}`)).status).toBe(204);
+    expect(await prisma.accessKey.findUnique({ where: { id: extra.id } })).toBeNull();
+    expect(await prisma.adminAuditLog.count({ where: { action: "key.deleted", targetId: extra.id } })).toBe(1);
     expect((await admin.post(`admin/access-keys/${st.revoked.id}/revoke`)).status).toBe(200);
     await prisma.accessKey.update({ where: { id: st.expired.id }, data: { expiresAt: new Date(Date.now() - 60_000) } });
   });
@@ -571,7 +578,7 @@ describe("registered students, suspension and sessions", () => {
   it("login is rate limited per identifier", async () => {
     const c = new Client();
     let last = 0;
-    for (let i = 0; i < 13; i++) last = (await c.post("auth/login", { identifier: "nobody-" + st.run, password: "wrong-wrong-1" })).status;
+    for (let i = 0; i < 21; i++) last = (await c.post("auth/login", { identifier: "nobody-" + st.run, password: "wrong-wrong-1" })).status;
     expect(last).toBe(429);
   });
 });

@@ -14,12 +14,14 @@ import { api } from "@/lib/client/api";
 import { useAction, useApi } from "@/lib/client/hooks";
 import { useI18n } from "@/lib/i18n/client";
 import { fmtDate, fmtDateTime } from "@/lib/format";
+import { KeyRowActions, KeyValueCell } from "@/components/admin/key-actions";
 import { KeyGenerateDialog, SchoolFormDialog, type SchoolRow } from "../../admin-dialogs";
 
 interface KeyRow {
   id: string;
   type: string;
   hint: string;
+  rawKey: string | null;
   status: string;
   activations: number;
   maxActivations: number | null;
@@ -175,28 +177,13 @@ export default function SchoolDetailPage({ params }: { params: Promise<{ schoolI
             <tbody>
               {data.keys.map((k) => (
                 <Tr key={k.id}>
-                  <Td mono>{k.hint}{k.description && <div className="font-sans text-[11.5px] text-muted">{k.description}</div>}</Td>
+                  <Td><KeyValueCell k={k} /></Td>
                   <Td><Badge tone="outline">{t(`keyType.${k.type}`)}</Badge></Td>
                   <Td><StatusBadge status={k.status} /></Td>
                   <Td align="right" className="tnum">{k.activations} / {k.maxActivations ?? "∞"}</Td>
                   <Td className="text-ink-2">{fmtDate(k.expiresAt, locale)}</Td>
                   <Td align="right">
-                    {k.status === "ACTIVE" && (
-                      <Button
-                        size="sm"
-                        variant="ghost"
-                        className="text-error"
-                        onClick={() =>
-                          run(async () => {
-                            await api(`admin/access-keys/${k.id}/revoke`, { body: {} });
-                            toast(t("admin.keys.revoked"));
-                            reload();
-                          })
-                        }
-                      >
-                        {t("admin.keys.revoke")}
-                      </Button>
-                    )}
+                    <KeyRowActions k={k} onChanged={reload} />
                   </Td>
                 </Tr>
               ))}

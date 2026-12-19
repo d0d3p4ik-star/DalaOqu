@@ -30,15 +30,16 @@ RUN apt-get update \
     done
 WORKDIR /app
 COPY --from=build /out/server.js /app/server.js
+# PORT is set by PaaS hosts; 4100 is the default for docker compose.
 ENV NODE_ENV=production \
-    JUDGE_PORT=4100 \
+    PORT=4100 \
     JUDGE_CONCURRENCY=2 \
     JUDGE_WORK_DIR=/tmp/judge \
     JUDGE_GPP_PATH=/usr/bin/g++ \
     JUDGE_PYTHON_PATH=/usr/bin/python3 \
     JUDGE_SANDBOX_UID_BASE=20000
 EXPOSE 4100
-HEALTHCHECK --interval=30s --timeout=5s --start-period=10s CMD node -e "fetch('http://127.0.0.1:'+process.env.JUDGE_PORT+'/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"
+HEALTHCHECK --interval=30s --timeout=5s --start-period=10s CMD node -e "fetch('http://127.0.0.1:'+(process.env.PORT||4100)+'/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"
 # The supervisor runs as root inside the container ONLY to switch judged programs to
 # unprivileged UIDs; docker-compose drops every other capability.
 CMD ["node", "/app/server.js"]

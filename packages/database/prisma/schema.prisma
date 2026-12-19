@@ -262,6 +262,8 @@ model AccessKey {
   school         School          @relation(fields: [schoolId], references: [id], onDelete: Restrict)
   keyHash        String          @unique
   keyHint        String
+  /// Raw key encrypted with AES-256-GCM (server key derived from SESSION_SECRET), so the Super Admin can view it again.
+  keyCiphertext  String?
   createdById    String
   createdBy      User            @relation("KeyCreator", fields: [createdById], references: [id], onDelete: Restrict)
   createdAt      DateTime        @default(now())

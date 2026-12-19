@@ -35,7 +35,7 @@ paths:
   /auth/login:
     post:
       tags: ["Auth"]
-      summary: "Sign in (email or username). Rate limited per IP and identifier; 5 failures lock the account for 15 min."
+      summary: "Sign in (email or username). Rate limited per IP and identifier; 8 failures lock the account for 10 min."
       description: "Authorization: public."
       security: []
       requestBody:
@@ -377,7 +377,7 @@ paths:
   /admin/access-keys:
     get:
       tags: ["Super Admin"]
-      summary: "List access keys (hint only, never the hash or raw value)."
+      summary: "List access keys with the decrypted full key (Super Admin only; never the hash)."
       description: "Authorization: SUPER_ADMIN."
       security: [{ sessionCookie: [] }]
       responses:
@@ -390,7 +390,7 @@ paths:
         '429': { $ref: '#/components/responses/Error' }
     post:
       tags: ["Super Admin"]
-      summary: "Generate keys. The raw key is returned ONCE in this response."
+      summary: "Generate keys. Stored as a hash for lookup plus an AES-256-GCM encrypted copy viewable by the Super Admin."
       description: "Authorization: SUPER_ADMIN."
       security: [{ sessionCookie: [] }]
       requestBody:
@@ -406,6 +406,19 @@ paths:
         '409': { $ref: '#/components/responses/Error' }
         '422': { $ref: '#/components/responses/Error' }
         '429': { $ref: '#/components/responses/Error' }
+  /admin/access-keys/{keyId}:
+    parameters:
+      - { name: keyId, in: path, required: true, schema: { type: string } }
+    delete:
+      tags: ["Super Admin"]
+      summary: "Permanently delete a key (registered teachers keep their accounts; audit entry kept)."
+      description: "Authorization: SUPER_ADMIN."
+      security: [{ sessionCookie: [] }]
+      responses:
+        '204': { description: Deleted }
+        '401': { $ref: '#/components/responses/Error' }
+        '403': { $ref: '#/components/responses/Error' }
+        '404': { $ref: '#/components/responses/Error' }
   /admin/access-keys/{keyId}/revoke:
     parameters:
       - { name: keyId, in: path, required: true, schema: { type: string } }
