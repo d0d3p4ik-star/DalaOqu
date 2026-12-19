@@ -1,0 +1,13 @@
+node_modules
+.next
+.next-e2e
+dist
+.env
+.env.*
+!.env.example
+.data
+*.log
+coverage
+apps/web/next-env.d.ts
+.vercel
+tsconfig.tsbuildinfo

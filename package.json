@@ -1,0 +1,50 @@
+{
+  "name": "dalaoqu",
+  "version": "1.0.0",
+  "private": true,
+  "description": "DalaOqu — multi-school programming examination and assessment platform. Powered by Amir Yermayan • Dala AI",
+  "workspaces": [
+    "apps/*",
+    "packages/*"
+  ],
+  "engines": {
+    "node": ">=20.11"
+  },
+  "scripts": {
+    "dev": "npm run dev -w @dalaoqu/web",
+    "dev:worker": "npm run dev -w @dalaoqu/judge-worker",
+    "build": "npm run db:generate && npm run build -w @dalaoqu/web",
+    "build:worker": "npm run build -w @dalaoqu/judge-worker",
+    "start": "npm run start -w @dalaoqu/web",
+    "typecheck": "npm run typecheck -w @dalaoqu/web && npm run typecheck -w @dalaoqu/judge-worker",
+    "db:local": "node scripts/local-db.mjs",
+    "db:generate": "prisma generate --schema packages/database/prisma/schema.prisma",
+    "db:migrate": "prisma migrate deploy --schema packages/database/prisma/schema.prisma",
+    "db:migrate:dev": "prisma migrate dev --schema packages/database/prisma/schema.prisma",
+    "db:studio": "prisma studio --schema packages/database/prisma/schema.prisma",
+    "bootstrap:admin": "tsx --env-file-if-exists=.env scripts/bootstrap-super-admin.ts",
+    "seed:demo": "tsx --env-file-if-exists=.env scripts/seed-demo.ts",
+    "brand:prepare": "node scripts/prepare-brand.mjs",
+    "test": "vitest run --config tests/vitest.unit.config.ts",
+    "test:e2e": "vitest run --config tests/vitest.e2e.config.ts",
+    "test:all": "node scripts/run-e2e.mjs"
+  },
+  "devDependencies": {
+    "@types/node": "^22.15.0",
+    "embedded-postgres": "18.7.0-beta.19",
+    "prisma": "^6.19.0",
+    "sharp": "^0.34.0",
+    "tsx": "^4.20.0",
+    "typescript": "^5.9.0",
+    "vitest": "^3.2.0"
+  },
+  "allowScripts": {
+    "prisma@6.19.3": true,
+    "sharp@0.34.5": true,
+    "@embedded-postgres/windows-x64@18.7.0-beta.19": true,
+    "@prisma/engines@6.19.3": true,
+    "esbuild@0.25.12": true,
+    "esbuild@0.28.2": true,
+    "@prisma/client@6.19.3": true
+  }
+}

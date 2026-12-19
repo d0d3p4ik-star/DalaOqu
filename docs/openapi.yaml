@@ -1,0 +1,2230 @@
+openapi: 3.1.0
+info:
+  title: DalaOqu REST API
+  version: 1.0.0
+  description: |
+    DalaOqu — multi-school programming examination platform. Powered by Amir Yermayan • Dala AI.
+
+    All responses use a JSON envelope: `{ "success": true, "data": ... }` or
+    `{ "success": false, "error": { "code", "message", "details" } }` (see docs/api/errors.md).
+
+    Authentication: HTTP-only cookies. `dq_session` for accounts (SUPER_ADMIN, TEACHER, STUDENT),
+    `dq_participant` for examination participants. Every mutating request (POST/PUT/PATCH/DELETE)
+    must send the header `x-dalaoqu-csrf: 1`; a cross-origin Origin is rejected.
+
+    Every endpoint validates input with Zod and checks role, school and ownership on the server.
+    Endpoints marked (extension) go beyond the original specification.
+servers:
+  - url: /api/v1
+tags:
+  - name: "Auth"
+  - name: "Super Admin"
+  - name: "School"
+  - name: "Teacher"
+  - name: "Classes"
+  - name: "Problems"
+  - name: "Assessments"
+  - name: "Rooms"
+  - name: "Exam (participant)"
+  - name: "Submissions"
+  - name: "Student"
+  - name: "Analytics"
+  - name: "AI"
+  - name: "Judge"
+paths:
+  /auth/login:
+    post:
+      tags: ["Auth"]
+      summary: "Sign in (email or username). Rate limited per IP and identifier; 5 failures lock the account for 15 min."
+      description: "Authorization: public."
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/LoginRequest' }
+      responses:
+        '200': { $ref: '#/components/responses/Ok' }
+        '400': { $ref: '#/components/responses/Error' }
+        '409': { $ref: '#/components/responses/Error' }
+        '422': { $ref: '#/components/responses/Error' }
+        '429': { $ref: '#/components/responses/Error' }
+  /auth/logout:
+    post:
+      tags: ["Auth"]
+      summary: "Sign out and revoke the current session."
+      description: "Authorization: session."
+      security: [{ sessionCookie: [] }]
+      responses:
+        '200': { $ref: '#/components/responses/Ok' }
+        '401': { $ref: '#/components/responses/Error' }
+        '403': { $ref: '#/components/responses/Error' }
+        '404': { $ref: '#/components/responses/Error' }
+        '409': { $ref: '#/components/responses/Error' }
+        '422': { $ref: '#/components/responses/Error' }
+        '429': { $ref: '#/components/responses/Error' }
+  /auth/me:
+    get:
+      tags: ["Auth"]
+      summary: "Current user (also while a forced password change is pending)."
+      description: "Authorization: session."
+      security: [{ sessionCookie: [] }]
+      responses:
+        '200': { $ref: '#/components/responses/Ok' }
+        '401': { $ref: '#/components/responses/Error' }
+        '403': { $ref: '#/components/responses/Error' }
+        '404': { $ref: '#/components/responses/Error' }
+        '409': { $ref: '#/components/responses/Error' }
+        '422': { $ref: '#/components/responses/Error' }
+        '429': { $ref: '#/components/responses/Error' }
+  /auth/register/teacher:
+    post:
+      tags: ["Auth"]
+      summary: "Teacher registration with a school access key and a teacher invitation key (transactional redemption)."
+      description: "Authorization: public."
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/TeacherRegistration' }
+      responses:
+        '201': { $ref: '#/components/responses/Ok' }
+        '400': { $ref: '#/components/responses/Error' }
+        '409': { $ref: '#/components/responses/Error' }
+        '422': { $ref: '#/components/responses/Error' }
+        '429': { $ref: '#/components/responses/Error' }
+  /auth/password/change:
+    post:
+      tags: ["Auth"]
+      summary: "Change password; revokes the user's other sessions."
+      description: "Authorization: session."
+      security: [{ sessionCookie: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/PasswordChange' }
+      responses:
+        '200': { $ref: '#/components/responses/Ok' }
+        '401': { $ref: '#/components/responses/Error' }
+        '403': { $ref: '#/components/responses/Error' }
+        '404': { $ref: '#/components/responses/Error' }
+        '409': { $ref: '#/components/responses/Error' }
+        '422': { $ref: '#/components/responses/Error' }
+        '429': { $ref: '#/components/responses/Error' }
+  /auth/password/forgot:
+    post:
+      tags: ["Auth"]
+      summary: "Request a reset link (always returns sent=true; no account enumeration)."
+      description: "Authorization: public."
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/PasswordForgot' }
+      responses:
+        '200': { $ref: '#/components/responses/Ok' }
+        '400': { $ref: '#/components/responses/Error' }
+        '409': { $ref: '#/components/responses/Error' }
+        '422': { $ref: '#/components/responses/Error' }
+        '429': { $ref: '#/components/responses/Error' }
+  /auth/password/reset:
+    post:
+      tags: ["Auth"]
+      summary: "Reset the password with a one-time token (30 min)."
+      description: "Authorization: public."
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/PasswordReset' }
+      responses:
+        '200': { $ref: '#/components/responses/Ok' }
+        '400': { $ref: '#/components/responses/Error' }
+        '409': { $ref: '#/components/responses/Error' }
+        '422': { $ref: '#/components/responses/Error' }
+        '429': { $ref: '#/components/responses/Error' }
+  /auth/mfa:
+    post:
+      tags: ["Auth"]
+      summary: "TOTP MFA: setup / enable / disable (extension)."
+      description: "Authorization: session."
+      security: [{ sessionCookie: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/MfaRequest' }
+      responses:
+        '200': { $ref: '#/components/responses/Ok' }
+        '401': { $ref: '#/components/responses/Error' }
+        '403': { $ref: '#/components/responses/Error' }
+        '404': { $ref: '#/components/responses/Error' }
+        '409': { $ref: '#/components/responses/Error' }
+        '422': { $ref: '#/components/responses/Error' }
+        '429': { $ref: '#/components/responses/Error' }
+  /auth/locale:
+    post:
+      tags: ["Auth"]
+      summary: "Persist interface language (ru | kk) in a cookie and, when signed in, on the user (extension)."
+      description: "Authorization: public."
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/LocaleRequest' }
+      responses:
+        '200': { $ref: '#/components/responses/Ok' }
+        '400': { $ref: '#/components/responses/Error' }
+        '409': { $ref: '#/components/responses/Error' }
+        '422': { $ref: '#/components/responses/Error' }
+        '429': { $ref: '#/components/responses/Error' }
+  /auth/sessions/revoke:
+    post:
+      tags: ["Auth"]
+      summary: "Sign out from all other sessions (extension)."
+      description: "Authorization: session."
+      security: [{ sessionCookie: [] }]
+      responses:
+        '200': { $ref: '#/components/responses/Ok' }
+        '401': { $ref: '#/components/responses/Error' }
+        '403': { $ref: '#/components/responses/Error' }
+        '404': { $ref: '#/components/responses/Error' }
+        '409': { $ref: '#/components/responses/Error' }
+        '422': { $ref: '#/components/responses/Error' }
+        '429': { $ref: '#/components/responses/Error' }
+  /admin/overview:
+    get:
+      tags: ["Super Admin"]
+      summary: "Platform statistics from the database."
+      description: "Authorization: SUPER_ADMIN."
+      security: [{ sessionCookie: [] }]
+      responses:
+        '200': { $ref: '#/components/responses/Ok' }
+        '401': { $ref: '#/components/responses/Error' }
+        '403': { $ref: '#/components/responses/Error' }
+        '404': { $ref: '#/components/responses/Error' }
+        '409': { $ref: '#/components/responses/Error' }
+        '422': { $ref: '#/components/responses/Error' }
+        '429': { $ref: '#/components/responses/Error' }
+  /admin/schools:
+    get:
+      tags: ["Super Admin"]
+      summary: "List schools (filters: q, status)."
+      description: "Authorization: SUPER_ADMIN."
+      security: [{ sessionCookie: [] }]
+      responses:
+        '200': { $ref: '#/components/responses/Ok' }
+        '401': { $ref: '#/components/responses/Error' }
+        '403': { $ref: '#/components/responses/Error' }
+        '404': { $ref: '#/components/responses/Error' }
+        '409': { $ref: '#/components/responses/Error' }
+        '422': { $ref: '#/components/responses/Error' }
+        '429': { $ref: '#/components/responses/Error' }
+    post:
+      tags: ["Super Admin"]
+      summary: "Create a school (optional licence)."
+      description: "Authorization: SUPER_ADMIN."
+      security: [{ sessionCookie: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/SchoolInput' }
+      responses:
+        '201': { $ref: '#/components/responses/Ok' }
+        '401': { $ref: '#/components/responses/Error' }
+        '403': { $ref: '#/components/responses/Error' }
+        '404': { $ref: '#/components/responses/Error' }
+        '409': { $ref: '#/components/responses/Error' }
+        '422': { $ref: '#/components/responses/Error' }
+        '429': { $ref: '#/components/responses/Error' }
+  /admin/schools/{schoolId}:
+    parameters:
+      - { name: schoolId, in: path, required: true, schema: { type: string } }
+    get:
+      tags: ["Super Admin"]
+      summary: "School details: teachers, keys (never hashes), licences, counts."
+      description: "Authorization: SUPER_ADMIN."
+      security: [{ sessionCookie: [] }]
+      responses:
+        '200': { $ref: '#/components/responses/Ok' }
+        '401': { $ref: '#/components/responses/Error' }
+        '403': { $ref: '#/components/responses/Error' }
+        '404': { $ref: '#/components/responses/Error' }
+        '409': { $ref: '#/components/responses/Error' }
+        '422': { $ref: '#/components/responses/Error' }
+        '429': { $ref: '#/components/responses/Error' }
+    patch:
+      tags: ["Super Admin"]
+      summary: "Edit school details."
+      description: "Authorization: SUPER_ADMIN."
+      security: [{ sessionCookie: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/SchoolPatch' }
+      responses:
+        '200': { $ref: '#/components/responses/Ok' }
+        '401': { $ref: '#/components/responses/Error' }
+        '403': { $ref: '#/components/responses/Error' }
+        '404': { $ref: '#/components/responses/Error' }
+        '409': { $ref: '#/components/responses/Error' }
+        '422': { $ref: '#/components/responses/Error' }
+        '429': { $ref: '#/components/responses/Error' }
+  /admin/schools/{schoolId}/activate:
+    parameters:
+      - { name: schoolId, in: path, required: true, schema: { type: string } }
+    post:
+      tags: ["Super Admin"]
+      summary: "Activate / reactivate a school."
+      description: "Authorization: SUPER_ADMIN."
+      security: [{ sessionCookie: [] }]
+      responses:
+        '200': { $ref: '#/components/responses/Ok' }
+        '401': { $ref: '#/components/responses/Error' }
+        '403': { $ref: '#/components/responses/Error' }
+        '404': { $ref: '#/components/responses/Error' }
+        '409': { $ref: '#/components/responses/Error' }
+        '422': { $ref: '#/components/responses/Error' }
+        '429': { $ref: '#/components/responses/Error' }
+  /admin/schools/{schoolId}/suspend:
+    parameters:
+      - { name: schoolId, in: path, required: true, schema: { type: string } }
+    post:
+      tags: ["Super Admin"]
+      summary: "Suspend a school (data preserved; new actions blocked server-side)."
+      description: "Authorization: SUPER_ADMIN."
+      security: [{ sessionCookie: [] }]
+      responses:
+        '200': { $ref: '#/components/responses/Ok' }
+        '401': { $ref: '#/components/responses/Error' }
+        '403': { $ref: '#/components/responses/Error' }
+        '404': { $ref: '#/components/responses/Error' }
+        '409': { $ref: '#/components/responses/Error' }
+        '422': { $ref: '#/components/responses/Error' }
+        '429': { $ref: '#/components/responses/Error' }
+  /admin/teachers:
+    get:
+      tags: ["Super Admin"]
+      summary: "Teachers across the platform."
+      description: "Authorization: SUPER_ADMIN."
+      security: [{ sessionCookie: [] }]
+      responses:
+        '200': { $ref: '#/components/responses/Ok' }
+        '401': { $ref: '#/components/responses/Error' }
+        '403': { $ref: '#/components/responses/Error' }
+        '404': { $ref: '#/components/responses/Error' }
+        '409': { $ref: '#/components/responses/Error' }
+        '422': { $ref: '#/components/responses/Error' }
+        '429': { $ref: '#/components/responses/Error' }
+  /admin/teachers/{teacherId}/status:
+    parameters:
+      - { name: teacherId, in: path, required: true, schema: { type: string } }
+    patch:
+      tags: ["Super Admin"]
+      summary: "Suspend / reactivate a teacher (suspension revokes sessions)."
+      description: "Authorization: SUPER_ADMIN."
+      security: [{ sessionCookie: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/TeacherStatus' }
+      responses:
+        '200': { $ref: '#/components/responses/Ok' }
+        '401': { $ref: '#/components/responses/Error' }
+        '403': { $ref: '#/components/responses/Error' }
+        '404': { $ref: '#/components/responses/Error' }
+        '409': { $ref: '#/components/responses/Error' }
+        '422': { $ref: '#/components/responses/Error' }
+        '429': { $ref: '#/components/responses/Error' }
+  /admin/teachers/{teacherId}/reset-password:
+    parameters:
+      - { name: teacherId, in: path, required: true, schema: { type: string } }
+    post:
+      tags: ["Super Admin"]
+      summary: "Issue a one-time temporary password (extension)."
+      description: "Authorization: SUPER_ADMIN."
+      security: [{ sessionCookie: [] }]
+      responses:
+        '200': { $ref: '#/components/responses/Ok' }
+        '401': { $ref: '#/components/responses/Error' }
+        '403': { $ref: '#/components/responses/Error' }
+        '404': { $ref: '#/components/responses/Error' }
+        '409': { $ref: '#/components/responses/Error' }
+        '422': { $ref: '#/components/responses/Error' }
+        '429': { $ref: '#/components/responses/Error' }
+  /admin/students:
+    get:
+      tags: ["Super Admin"]
+      summary: "Student rosters (names and counts only)."
+      description: "Authorization: SUPER_ADMIN."
+      security: [{ sessionCookie: [] }]
+      responses:
+        '200': { $ref: '#/components/responses/Ok' }
+        '401': { $ref: '#/components/responses/Error' }
+        '403': { $ref: '#/components/responses/Error' }
+        '404': { $ref: '#/components/responses/Error' }
+        '409': { $ref: '#/components/responses/Error' }
+        '422': { $ref: '#/components/responses/Error' }
+        '429': { $ref: '#/components/responses/Error' }
+  /admin/access-keys:
+    get:
+      tags: ["Super Admin"]
+      summary: "List access keys (hint only, never the hash or raw value)."
+      description: "Authorization: SUPER_ADMIN."
+      security: [{ sessionCookie: [] }]
+      responses:
+        '200': { $ref: '#/components/responses/Ok' }
+        '401': { $ref: '#/components/responses/Error' }
+        '403': { $ref: '#/components/responses/Error' }
+        '404': { $ref: '#/components/responses/Error' }
+        '409': { $ref: '#/components/responses/Error' }
+        '422': { $ref: '#/components/responses/Error' }
+        '429': { $ref: '#/components/responses/Error' }
+    post:
+      tags: ["Super Admin"]
+      summary: "Generate keys. The raw key is returned ONCE in this response."
+      description: "Authorization: SUPER_ADMIN."
+      security: [{ sessionCookie: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/AccessKeyCreate' }
+      responses:
+        '201': { $ref: '#/components/responses/Ok' }
+        '401': { $ref: '#/components/responses/Error' }
+        '403': { $ref: '#/components/responses/Error' }
+        '404': { $ref: '#/components/responses/Error' }
+        '409': { $ref: '#/components/responses/Error' }
+        '422': { $ref: '#/components/responses/Error' }
+        '429': { $ref: '#/components/responses/Error' }
+  /admin/access-keys/{keyId}/revoke:
+    parameters:
+      - { name: keyId, in: path, required: true, schema: { type: string } }
+    post:
+      tags: ["Super Admin"]
+      summary: "Revoke a key."
+      description: "Authorization: SUPER_ADMIN."
+      security: [{ sessionCookie: [] }]
+      responses:
+        '200': { $ref: '#/components/responses/Ok' }
+        '401': { $ref: '#/components/responses/Error' }
+        '403': { $ref: '#/components/responses/Error' }
+        '404': { $ref: '#/components/responses/Error' }
+        '409': { $ref: '#/components/responses/Error' }
+        '422': { $ref: '#/components/responses/Error' }
+        '429': { $ref: '#/components/responses/Error' }
+  /admin/licenses:
+    get:
+      tags: ["Super Admin"]
+      summary: "List licences."
+      description: "Authorization: SUPER_ADMIN."
+      security: [{ sessionCookie: [] }]
+      responses:
+        '200': { $ref: '#/components/responses/Ok' }
+        '401': { $ref: '#/components/responses/Error' }
+        '403': { $ref: '#/components/responses/Error' }
+        '404': { $ref: '#/components/responses/Error' }
+        '409': { $ref: '#/components/responses/Error' }
+        '422': { $ref: '#/components/responses/Error' }
+        '429': { $ref: '#/components/responses/Error' }
+    post:
+      tags: ["Super Admin"]
+      summary: "Create a licence (expires the previous active one)."
+      description: "Authorization: SUPER_ADMIN."
+      security: [{ sessionCookie: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/LicenseInput' }
+      responses:
+        '201': { $ref: '#/components/responses/Ok' }
+        '401': { $ref: '#/components/responses/Error' }
+        '403': { $ref: '#/components/responses/Error' }
+        '404': { $ref: '#/components/responses/Error' }
+        '409': { $ref: '#/components/responses/Error' }
+        '422': { $ref: '#/components/responses/Error' }
+        '429': { $ref: '#/components/responses/Error' }
+  /admin/licenses/{licenseId}:
+    parameters:
+      - { name: licenseId, in: path, required: true, schema: { type: string } }
+    patch:
+      tags: ["Super Admin"]
+      summary: "Edit a licence."
+      description: "Authorization: SUPER_ADMIN."
+      security: [{ sessionCookie: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/LicensePatch' }
+      responses:
+        '200': { $ref: '#/components/responses/Ok' }
+        '401': { $ref: '#/components/responses/Error' }
+        '403': { $ref: '#/components/responses/Error' }
+        '404': { $ref: '#/components/responses/Error' }
+        '409': { $ref: '#/components/responses/Error' }
+        '422': { $ref: '#/components/responses/Error' }
+        '429': { $ref: '#/components/responses/Error' }
+  /admin/audit-logs:
+    get:
+      tags: ["Super Admin"]
+      summary: "Append-only audit log (cursor pagination)."
+      description: "Authorization: SUPER_ADMIN."
+      security: [{ sessionCookie: [] }]
+      responses:
+        '200': { $ref: '#/components/responses/Ok' }
+        '401': { $ref: '#/components/responses/Error' }
+        '403': { $ref: '#/components/responses/Error' }
+        '404': { $ref: '#/components/responses/Error' }
+        '409': { $ref: '#/components/responses/Error' }
+        '422': { $ref: '#/components/responses/Error' }
+        '429': { $ref: '#/components/responses/Error' }
+  /admin/settings:
+    get:
+      tags: ["Super Admin"]
+      summary: "Platform settings and integration status."
+      description: "Authorization: SUPER_ADMIN."
+      security: [{ sessionCookie: [] }]
+      responses:
+        '200': { $ref: '#/components/responses/Ok' }
+        '401': { $ref: '#/components/responses/Error' }
+        '403': { $ref: '#/components/responses/Error' }
+        '404': { $ref: '#/components/responses/Error' }
+        '409': { $ref: '#/components/responses/Error' }
+        '422': { $ref: '#/components/responses/Error' }
+        '429': { $ref: '#/components/responses/Error' }
+    patch:
+      tags: ["Super Admin"]
+      summary: "Update platform settings."
+      description: "Authorization: SUPER_ADMIN."
+      security: [{ sessionCookie: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/PlatformSettingsPatch' }
+      responses:
+        '200': { $ref: '#/components/responses/Ok' }
+        '401': { $ref: '#/components/responses/Error' }
+        '403': { $ref: '#/components/responses/Error' }
+        '404': { $ref: '#/components/responses/Error' }
+        '409': { $ref: '#/components/responses/Error' }
+        '422': { $ref: '#/components/responses/Error' }
+        '429': { $ref: '#/components/responses/Error' }
+  /school:
+    get:
+      tags: ["School"]
+      summary: "The teacher's own school."
+      description: "Authorization: TEACHER."
+      security: [{ sessionCookie: [] }]
+      responses:
+        '200': { $ref: '#/components/responses/Ok' }
+        '401': { $ref: '#/components/responses/Error' }
+        '403': { $ref: '#/components/responses/Error' }
+        '404': { $ref: '#/components/responses/Error' }
+        '409': { $ref: '#/components/responses/Error' }
+        '422': { $ref: '#/components/responses/Error' }
+        '429': { $ref: '#/components/responses/Error' }
+    patch:
+      tags: ["School"]
+      summary: "Always 403 — school records are managed by the Super Admin."
+      description: "Authorization: TEACHER."
+      security: [{ sessionCookie: [] }]
+      responses:
+        '403': { $ref: '#/components/responses/Error' }
+        '401': { $ref: '#/components/responses/Error' }
+        '403': { $ref: '#/components/responses/Error' }
+        '404': { $ref: '#/components/responses/Error' }
+        '409': { $ref: '#/components/responses/Error' }
+        '422': { $ref: '#/components/responses/Error' }
+        '429': { $ref: '#/components/responses/Error' }
+  /school/teachers:
+    get:
+      tags: ["School"]
+      summary: "Colleagues in the same school."
+      description: "Authorization: TEACHER."
+      security: [{ sessionCookie: [] }]
+      responses:
+        '200': { $ref: '#/components/responses/Ok' }
+        '401': { $ref: '#/components/responses/Error' }
+        '403': { $ref: '#/components/responses/Error' }
+        '404': { $ref: '#/components/responses/Error' }
+        '409': { $ref: '#/components/responses/Error' }
+        '422': { $ref: '#/components/responses/Error' }
+        '429': { $ref: '#/components/responses/Error' }
+  /school/classes:
+    get:
+      tags: ["School"]
+      summary: "Class names across the school (no foreign rosters)."
+      description: "Authorization: TEACHER."
+      security: [{ sessionCookie: [] }]
+      responses:
+        '200': { $ref: '#/components/responses/Ok' }
+        '401': { $ref: '#/components/responses/Error' }
+        '403': { $ref: '#/components/responses/Error' }
+        '404': { $ref: '#/components/responses/Error' }
+        '409': { $ref: '#/components/responses/Error' }
+        '422': { $ref: '#/components/responses/Error' }
+        '429': { $ref: '#/components/responses/Error' }
+  /school/statistics:
+    get:
+      tags: ["School"]
+      summary: "Aggregate counts for the school."
+      description: "Authorization: TEACHER."
+      security: [{ sessionCookie: [] }]
+      responses:
+        '200': { $ref: '#/components/responses/Ok' }
+        '401': { $ref: '#/components/responses/Error' }
+        '403': { $ref: '#/components/responses/Error' }
+        '404': { $ref: '#/components/responses/Error' }
+        '409': { $ref: '#/components/responses/Error' }
+        '422': { $ref: '#/components/responses/Error' }
+        '429': { $ref: '#/components/responses/Error' }
+  /teacher/dashboard:
+    get:
+      tags: ["Teacher"]
+      summary: "Overview numbers, active rooms, performance, activity."
+      description: "Authorization: TEACHER."
+      security: [{ sessionCookie: [] }]
+      responses:
+        '200': { $ref: '#/components/responses/Ok' }
+        '401': { $ref: '#/components/responses/Error' }
+        '403': { $ref: '#/components/responses/Error' }
+        '404': { $ref: '#/components/responses/Error' }
+        '409': { $ref: '#/components/responses/Error' }
+        '422': { $ref: '#/components/responses/Error' }
+        '429': { $ref: '#/components/responses/Error' }
+  /teacher/profile:
+    get:
+      tags: ["Teacher"]
+      summary: "Profile."
+      description: "Authorization: TEACHER."
+      security: [{ sessionCookie: [] }]
+      responses:
+        '200': { $ref: '#/components/responses/Ok' }
+        '401': { $ref: '#/components/responses/Error' }
+        '403': { $ref: '#/components/responses/Error' }
+        '404': { $ref: '#/components/responses/Error' }
+        '409': { $ref: '#/components/responses/Error' }
+        '422': { $ref: '#/components/responses/Error' }
+        '429': { $ref: '#/components/responses/Error' }
+    patch:
+      tags: ["Teacher"]
+      summary: "Update name / e-mail."
+      description: "Authorization: TEACHER."
+      security: [{ sessionCookie: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/TeacherProfilePatch' }
+      responses:
+        '200': { $ref: '#/components/responses/Ok' }
+        '401': { $ref: '#/components/responses/Error' }
+        '403': { $ref: '#/components/responses/Error' }
+        '404': { $ref: '#/components/responses/Error' }
+        '409': { $ref: '#/components/responses/Error' }
+        '422': { $ref: '#/components/responses/Error' }
+        '429': { $ref: '#/components/responses/Error' }
+  /teacher/students:
+    get:
+      tags: ["Teacher"]
+      summary: "Students in the teacher's classes."
+      description: "Authorization: TEACHER."
+      security: [{ sessionCookie: [] }]
+      parameters:
+        - { name: q, in: query, required: false, schema: { type: string } }
+        - { name: classId, in: query, required: false, schema: { type: string } }
+      responses:
+        '200': { $ref: '#/components/responses/Ok' }
+        '401': { $ref: '#/components/responses/Error' }
+        '403': { $ref: '#/components/responses/Error' }
+        '404': { $ref: '#/components/responses/Error' }
+        '409': { $ref: '#/components/responses/Error' }
+        '422': { $ref: '#/components/responses/Error' }
+        '429': { $ref: '#/components/responses/Error' }
+  /teacher/activity:
+    get:
+      tags: ["Teacher"]
+      summary: "Activity feed (cursor pagination)."
+      description: "Authorization: TEACHER."
+      security: [{ sessionCookie: [] }]
+      responses:
+        '200': { $ref: '#/components/responses/Ok' }
+        '401': { $ref: '#/components/responses/Error' }
+        '403': { $ref: '#/components/responses/Error' }
+        '404': { $ref: '#/components/responses/Error' }
+        '409': { $ref: '#/components/responses/Error' }
+        '422': { $ref: '#/components/responses/Error' }
+        '429': { $ref: '#/components/responses/Error' }
+  /teacher/settings:
+    get:
+      tags: ["Teacher"]
+      summary: "Personal defaults for new assessments."
+      description: "Authorization: TEACHER."
+      security: [{ sessionCookie: [] }]
+      responses:
+        '200': { $ref: '#/components/responses/Ok' }
+        '401': { $ref: '#/components/responses/Error' }
+        '403': { $ref: '#/components/responses/Error' }
+        '404': { $ref: '#/components/responses/Error' }
+        '409': { $ref: '#/components/responses/Error' }
+        '422': { $ref: '#/components/responses/Error' }
+        '429': { $ref: '#/components/responses/Error' }
+    patch:
+      tags: ["Teacher"]
+      summary: "Update personal defaults."
+      description: "Authorization: TEACHER."
+      security: [{ sessionCookie: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/TeacherSettingsPatch' }
+      responses:
+        '200': { $ref: '#/components/responses/Ok' }
+        '401': { $ref: '#/components/responses/Error' }
+        '403': { $ref: '#/components/responses/Error' }
+        '404': { $ref: '#/components/responses/Error' }
+        '409': { $ref: '#/components/responses/Error' }
+        '422': { $ref: '#/components/responses/Error' }
+        '429': { $ref: '#/components/responses/Error' }
+  /classes:
+    get:
+      tags: ["Classes"]
+      summary: "The teacher's classes."
+      description: "Authorization: TEACHER."
+      security: [{ sessionCookie: [] }]
+      parameters:
+        - { name: archived, in: query, required: false, schema: { type: string } }
+      responses:
+        '200': { $ref: '#/components/responses/Ok' }
+        '401': { $ref: '#/components/responses/Error' }
+        '403': { $ref: '#/components/responses/Error' }
+        '404': { $ref: '#/components/responses/Error' }
+        '409': { $ref: '#/components/responses/Error' }
+        '422': { $ref: '#/components/responses/Error' }
+        '429': { $ref: '#/components/responses/Error' }
+    post:
+      tags: ["Classes"]
+      summary: "Create a class."
+      description: "Authorization: TEACHER (active school)."
+      security: [{ sessionCookie: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/ClassInput' }
+      responses:
+        '201': { $ref: '#/components/responses/Ok' }
+        '401': { $ref: '#/components/responses/Error' }
+        '403': { $ref: '#/components/responses/Error' }
+        '404': { $ref: '#/components/responses/Error' }
+        '409': { $ref: '#/components/responses/Error' }
+        '422': { $ref: '#/components/responses/Error' }
+        '429': { $ref: '#/components/responses/Error' }
+  /classes/{classId}:
+    parameters:
+      - { name: classId, in: path, required: true, schema: { type: string } }
+    get:
+      tags: ["Classes"]
+      summary: "Class with roster and assigned assessments."
+      description: "Authorization: TEACHER (owner)."
+      security: [{ sessionCookie: [] }]
+      responses:
+        '200': { $ref: '#/components/responses/Ok' }
+        '401': { $ref: '#/components/responses/Error' }
+        '403': { $ref: '#/components/responses/Error' }
+        '404': { $ref: '#/components/responses/Error' }
+        '409': { $ref: '#/components/responses/Error' }
+        '422': { $ref: '#/components/responses/Error' }
+        '429': { $ref: '#/components/responses/Error' }
+    patch:
+      tags: ["Classes"]
+      summary: "Edit / archive (archived: true)."
+      description: "Authorization: TEACHER (owner)."
+      security: [{ sessionCookie: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/ClassPatch' }
+      responses:
+        '200': { $ref: '#/components/responses/Ok' }
+        '401': { $ref: '#/components/responses/Error' }
+        '403': { $ref: '#/components/responses/Error' }
+        '404': { $ref: '#/components/responses/Error' }
+        '409': { $ref: '#/components/responses/Error' }
+        '422': { $ref: '#/components/responses/Error' }
+        '429': { $ref: '#/components/responses/Error' }
+    delete:
+      tags: ["Classes"]
+      summary: "Delete the class (students and results preserved)."
+      description: "Authorization: TEACHER (owner)."
+      security: [{ sessionCookie: [] }]
+      responses:
+        '204': { description: Deleted }
+        '401': { $ref: '#/components/responses/Error' }
+        '403': { $ref: '#/components/responses/Error' }
+        '404': { $ref: '#/components/responses/Error' }
+        '409': { $ref: '#/components/responses/Error' }
+        '422': { $ref: '#/components/responses/Error' }
+        '429': { $ref: '#/components/responses/Error' }
+  /classes/{classId}/students:
+    parameters:
+      - { name: classId, in: path, required: true, schema: { type: string } }
+    post:
+      tags: ["Classes"]
+      summary: "Add students (new or existing); optionally create logins (temporary passwords returned once)."
+      description: "Authorization: TEACHER (owner)."
+      security: [{ sessionCookie: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/AddStudents' }
+      responses:
+        '200': { $ref: '#/components/responses/Ok' }
+        '401': { $ref: '#/components/responses/Error' }
+        '403': { $ref: '#/components/responses/Error' }
+        '404': { $ref: '#/components/responses/Error' }
+        '409': { $ref: '#/components/responses/Error' }
+        '422': { $ref: '#/components/responses/Error' }
+        '429': { $ref: '#/components/responses/Error' }
+  /classes/{classId}/students/{studentId}:
+    parameters:
+      - { name: classId, in: path, required: true, schema: { type: string } }
+      - { name: studentId, in: path, required: true, schema: { type: string } }
+    delete:
+      tags: ["Classes"]
+      summary: "Remove a student from the class."
+      description: "Authorization: TEACHER (owner)."
+      security: [{ sessionCookie: [] }]
+      responses:
+        '204': { description: Deleted }
+        '401': { $ref: '#/components/responses/Error' }
+        '403': { $ref: '#/components/responses/Error' }
+        '404': { $ref: '#/components/responses/Error' }
+        '409': { $ref: '#/components/responses/Error' }
+        '422': { $ref: '#/components/responses/Error' }
+        '429': { $ref: '#/components/responses/Error' }
+  /classes/{classId}/students/{studentId}/account:
+    parameters:
+      - { name: classId, in: path, required: true, schema: { type: string } }
+      - { name: studentId, in: path, required: true, schema: { type: string } }
+    post:
+      tags: ["Classes"]
+      summary: "Create a student login or reset its password (extension)."
+      description: "Authorization: TEACHER (owner)."
+      security: [{ sessionCookie: [] }]
+      responses:
+        '200': { $ref: '#/components/responses/Ok' }
+        '401': { $ref: '#/components/responses/Error' }
+        '403': { $ref: '#/components/responses/Error' }
+        '404': { $ref: '#/components/responses/Error' }
+        '409': { $ref: '#/components/responses/Error' }
+        '422': { $ref: '#/components/responses/Error' }
+        '429': { $ref: '#/components/responses/Error' }
+  /classes/import:
+    post:
+      tags: ["Classes"]
+      summary: "CSV import: commit=false validates and previews; commit=true writes only when every row is valid."
+      description: "Authorization: TEACHER (owner)."
+      security: [{ sessionCookie: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/CsvImport' }
+      responses:
+        '200': { $ref: '#/components/responses/Ok' }
+        '401': { $ref: '#/components/responses/Error' }
+        '403': { $ref: '#/components/responses/Error' }
+        '404': { $ref: '#/components/responses/Error' }
+        '409': { $ref: '#/components/responses/Error' }
+        '422': { $ref: '#/components/responses/Error' }
+        '429': { $ref: '#/components/responses/Error' }
+  /classes/{classId}/statistics:
+    parameters:
+      - { name: classId, in: path, required: true, schema: { type: string } }
+    get:
+      tags: ["Classes"]
+      summary: "Class performance."
+      description: "Authorization: TEACHER (owner)."
+      security: [{ sessionCookie: [] }]
+      responses:
+        '200': { $ref: '#/components/responses/Ok' }
+        '401': { $ref: '#/components/responses/Error' }
+        '403': { $ref: '#/components/responses/Error' }
+        '404': { $ref: '#/components/responses/Error' }
+        '409': { $ref: '#/components/responses/Error' }
+        '422': { $ref: '#/components/responses/Error' }
+        '429': { $ref: '#/components/responses/Error' }
+  /problems:
+    get:
+      tags: ["Problems"]
+      summary: "Problem library: own problems and colleagues' published problems."
+      description: "Authorization: TEACHER."
+      security: [{ sessionCookie: [] }]
+      parameters:
+        - { name: q, in: query, required: false, schema: { type: string } }
+        - { name: scope, in: query, required: false, schema: { type: string } }
+        - { name: language, in: query, required: false, schema: { type: string } }
+        - { name: difficulty, in: query, required: false, schema: { type: string } }
+        - { name: status, in: query, required: false, schema: { type: string } }
+        - { name: topic, in: query, required: false, schema: { type: string } }
+        - { name: tag, in: query, required: false, schema: { type: string } }
+      responses:
+        '200': { $ref: '#/components/responses/Ok' }
+        '401': { $ref: '#/components/responses/Error' }
+        '403': { $ref: '#/components/responses/Error' }
+        '404': { $ref: '#/components/responses/Error' }
+        '409': { $ref: '#/components/responses/Error' }
+        '422': { $ref: '#/components/responses/Error' }
+        '429': { $ref: '#/components/responses/Error' }
+    post:
+      tags: ["Problems"]
+      summary: "Create a draft problem with hidden tests and private reference solution."
+      description: "Authorization: TEACHER (active school)."
+      security: [{ sessionCookie: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/ProblemInput' }
+      responses:
+        '201': { $ref: '#/components/responses/Ok' }
+        '401': { $ref: '#/components/responses/Error' }
+        '403': { $ref: '#/components/responses/Error' }
+        '404': { $ref: '#/components/responses/Error' }
+        '409': { $ref: '#/components/responses/Error' }
+        '422': { $ref: '#/components/responses/Error' }
+        '429': { $ref: '#/components/responses/Error' }
+  /problems/{problemId}:
+    parameters:
+      - { name: problemId, in: path, required: true, schema: { type: string } }
+    get:
+      tags: ["Problems"]
+      summary: "Full data for the author; statement and samples only for colleagues."
+      description: "Authorization: TEACHER (same school)."
+      security: [{ sessionCookie: [] }]
+      responses:
+        '200': { $ref: '#/components/responses/Ok' }
+        '401': { $ref: '#/components/responses/Error' }
+        '403': { $ref: '#/components/responses/Error' }
+        '404': { $ref: '#/components/responses/Error' }
+        '409': { $ref: '#/components/responses/Error' }
+        '422': { $ref: '#/components/responses/Error' }
+        '429': { $ref: '#/components/responses/Error' }
+    patch:
+      tags: ["Problems"]
+      summary: "Update (fields omitted keep their values). Locked while used in a running exam."
+      description: "Authorization: TEACHER (author)."
+      security: [{ sessionCookie: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/ProblemPatch' }
+      responses:
+        '200': { $ref: '#/components/responses/Ok' }
+        '401': { $ref: '#/components/responses/Error' }
+        '403': { $ref: '#/components/responses/Error' }
+        '404': { $ref: '#/components/responses/Error' }
+        '409': { $ref: '#/components/responses/Error' }
+        '422': { $ref: '#/components/responses/Error' }
+        '429': { $ref: '#/components/responses/Error' }
+    delete:
+      tags: ["Problems"]
+      summary: "Soft delete (refused while used in assessments)."
+      description: "Authorization: TEACHER (author)."
+      security: [{ sessionCookie: [] }]
+      responses:
+        '204': { description: Deleted }
+        '401': { $ref: '#/components/responses/Error' }
+        '403': { $ref: '#/components/responses/Error' }
+        '404': { $ref: '#/components/responses/Error' }
+        '409': { $ref: '#/components/responses/Error' }
+        '422': { $ref: '#/components/responses/Error' }
+        '429': { $ref: '#/components/responses/Error' }
+  /problems/{problemId}/duplicate:
+    parameters:
+      - { name: problemId, in: path, required: true, schema: { type: string } }
+    post:
+      tags: ["Problems"]
+      summary: "Copy (colleague copies contain no hidden tests); asVariant creates a linked variant."
+      description: "Authorization: TEACHER (same school)."
+      security: [{ sessionCookie: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/DuplicateProblem' }
+      responses:
+        '201': { $ref: '#/components/responses/Ok' }
+        '401': { $ref: '#/components/responses/Error' }
+        '403': { $ref: '#/components/responses/Error' }
+        '404': { $ref: '#/components/responses/Error' }
+        '409': { $ref: '#/components/responses/Error' }
+        '422': { $ref: '#/components/responses/Error' }
+        '429': { $ref: '#/components/responses/Error' }
+  /problems/{problemId}/validate:
+    parameters:
+      - { name: problemId, in: path, required: true, schema: { type: string } }
+    post:
+      tags: ["Problems"]
+      summary: "Static validation of statement and test data."
+      description: "Authorization: TEACHER (author)."
+      security: [{ sessionCookie: [] }]
+      responses:
+        '200': { $ref: '#/components/responses/Ok' }
+        '401': { $ref: '#/components/responses/Error' }
+        '403': { $ref: '#/components/responses/Error' }
+        '404': { $ref: '#/components/responses/Error' }
+        '409': { $ref: '#/components/responses/Error' }
+        '422': { $ref: '#/components/responses/Error' }
+        '429': { $ref: '#/components/responses/Error' }
+  /problems/{problemId}/test-reference-solution:
+    parameters:
+      - { name: problemId, in: path, required: true, schema: { type: string } }
+    post:
+      tags: ["Problems"]
+      summary: "Run the reference solution on all tests in the Judge Worker; returns jobId."
+      description: "Authorization: TEACHER (author)."
+      security: [{ sessionCookie: [] }]
+      responses:
+        '200': { $ref: '#/components/responses/Ok' }
+        '401': { $ref: '#/components/responses/Error' }
+        '403': { $ref: '#/components/responses/Error' }
+        '404': { $ref: '#/components/responses/Error' }
+        '409': { $ref: '#/components/responses/Error' }
+        '422': { $ref: '#/components/responses/Error' }
+        '429': { $ref: '#/components/responses/Error' }
+    get:
+      tags: ["Problems"]
+      summary: "Reference run status and per-test comparison."
+      description: "Authorization: TEACHER (author)."
+      security: [{ sessionCookie: [] }]
+      parameters:
+        - { name: jobId, in: query, required: false, schema: { type: string } }
+      responses:
+        '200': { $ref: '#/components/responses/Ok' }
+        '401': { $ref: '#/components/responses/Error' }
+        '403': { $ref: '#/components/responses/Error' }
+        '404': { $ref: '#/components/responses/Error' }
+        '409': { $ref: '#/components/responses/Error' }
+        '422': { $ref: '#/components/responses/Error' }
+        '429': { $ref: '#/components/responses/Error' }
+  /problems/{problemId}/publish:
+    parameters:
+      - { name: problemId, in: path, required: true, schema: { type: string } }
+    post:
+      tags: ["Problems"]
+      summary: "Teacher approval. Requires valid test data; a failed reference run blocks publishing."
+      description: "Authorization: TEACHER (author)."
+      security: [{ sessionCookie: [] }]
+      responses:
+        '200': { $ref: '#/components/responses/Ok' }
+        '401': { $ref: '#/components/responses/Error' }
+        '403': { $ref: '#/components/responses/Error' }
+        '404': { $ref: '#/components/responses/Error' }
+        '409': { $ref: '#/components/responses/Error' }
+        '422': { $ref: '#/components/responses/Error' }
+        '429': { $ref: '#/components/responses/Error' }
+  /problems/{problemId}/submissions/me:
+    parameters:
+      - { name: problemId, in: path, required: true, schema: { type: string } }
+    get:
+      tags: ["Submissions"]
+      summary: "The participant's own submissions for a problem (problem id or assessment-problem id)."
+      description: "Authorization: participant."
+      security: [{ participantCookie: [] }]
+      responses:
+        '200': { $ref: '#/components/responses/Ok' }
+        '401': { $ref: '#/components/responses/Error' }
+        '403': { $ref: '#/components/responses/Error' }
+        '404': { $ref: '#/components/responses/Error' }
+        '409': { $ref: '#/components/responses/Error' }
+        '422': { $ref: '#/components/responses/Error' }
+        '429': { $ref: '#/components/responses/Error' }
+  /assessments:
+    get:
+      tags: ["Assessments"]
+      summary: "The teacher's assessments / templates."
+      description: "Authorization: TEACHER."
+      security: [{ sessionCookie: [] }]
+      parameters:
+        - { name: q, in: query, required: false, schema: { type: string } }
+        - { name: status, in: query, required: false, schema: { type: string } }
+        - { name: mode, in: query, required: false, schema: { type: string } }
+        - { name: templates, in: query, required: false, schema: { type: string } }
+        - { name: classId, in: query, required: false, schema: { type: string } }
+      responses:
+        '200': { $ref: '#/components/responses/Ok' }
+        '401': { $ref: '#/components/responses/Error' }
+        '403': { $ref: '#/components/responses/Error' }
+        '404': { $ref: '#/components/responses/Error' }
+        '409': { $ref: '#/components/responses/Error' }
+        '422': { $ref: '#/components/responses/Error' }
+        '429': { $ref: '#/components/responses/Error' }
+    post:
+      tags: ["Assessments"]
+      summary: "Create a draft or template."
+      description: "Authorization: TEACHER (active school)."
+      security: [{ sessionCookie: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/AssessmentInput' }
+      responses:
+        '201': { $ref: '#/components/responses/Ok' }
+        '401': { $ref: '#/components/responses/Error' }
+        '403': { $ref: '#/components/responses/Error' }
+        '404': { $ref: '#/components/responses/Error' }
+        '409': { $ref: '#/components/responses/Error' }
+        '422': { $ref: '#/components/responses/Error' }
+        '429': { $ref: '#/components/responses/Error' }
+  /assessments/{assessmentId}:
+    parameters:
+      - { name: assessmentId, in: path, required: true, schema: { type: string } }
+    get:
+      tags: ["Assessments"]
+      summary: "Assessment with problems, rooms and publish issues."
+      description: "Authorization: TEACHER (owner)."
+      security: [{ sessionCookie: [] }]
+      responses:
+        '200': { $ref: '#/components/responses/Ok' }
+        '401': { $ref: '#/components/responses/Error' }
+        '403': { $ref: '#/components/responses/Error' }
+        '404': { $ref: '#/components/responses/Error' }
+        '409': { $ref: '#/components/responses/Error' }
+        '422': { $ref: '#/components/responses/Error' }
+        '429': { $ref: '#/components/responses/Error' }
+    patch:
+      tags: ["Assessments"]
+      summary: "Update (problem list locked once students joined; nothing while a room is running)."
+      description: "Authorization: TEACHER (owner)."
+      security: [{ sessionCookie: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/AssessmentPatch' }
+      responses:
+        '200': { $ref: '#/components/responses/Ok' }
+        '401': { $ref: '#/components/responses/Error' }
+        '403': { $ref: '#/components/responses/Error' }
+        '404': { $ref: '#/components/responses/Error' }
+        '409': { $ref: '#/components/responses/Error' }
+        '422': { $ref: '#/components/responses/Error' }
+        '429': { $ref: '#/components/responses/Error' }
+    delete:
+      tags: ["Assessments"]
+      summary: "Delete unused drafts; otherwise archive (history preserved)."
+      description: "Authorization: TEACHER (owner)."
+      security: [{ sessionCookie: [] }]
+      responses:
+        '204': { description: Deleted }
+        '401': { $ref: '#/components/responses/Error' }
+        '403': { $ref: '#/components/responses/Error' }
+        '404': { $ref: '#/components/responses/Error' }
+        '409': { $ref: '#/components/responses/Error' }
+        '422': { $ref: '#/components/responses/Error' }
+        '429': { $ref: '#/components/responses/Error' }
+  /assessments/{assessmentId}/publish:
+    parameters:
+      - { name: assessmentId, in: path, required: true, schema: { type: string } }
+    post:
+      tags: ["Assessments"]
+      summary: "Publish (all problems must be published and have hidden tests)."
+      description: "Authorization: TEACHER (owner)."
+      security: [{ sessionCookie: [] }]
+      responses:
+        '200': { $ref: '#/components/responses/Ok' }
+        '401': { $ref: '#/components/responses/Error' }
+        '403': { $ref: '#/components/responses/Error' }
+        '404': { $ref: '#/components/responses/Error' }
+        '409': { $ref: '#/components/responses/Error' }
+        '422': { $ref: '#/components/responses/Error' }
+        '429': { $ref: '#/components/responses/Error' }
+  /assessments/{assessmentId}/duplicate:
+    parameters:
+      - { name: assessmentId, in: path, required: true, schema: { type: string } }
+    post:
+      tags: ["Assessments"]
+      summary: "Duplicate or save as template (asTemplate)."
+      description: "Authorization: TEACHER (owner)."
+      security: [{ sessionCookie: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/DuplicateAssessment' }
+      responses:
+        '201': { $ref: '#/components/responses/Ok' }
+        '401': { $ref: '#/components/responses/Error' }
+        '403': { $ref: '#/components/responses/Error' }
+        '404': { $ref: '#/components/responses/Error' }
+        '409': { $ref: '#/components/responses/Error' }
+        '422': { $ref: '#/components/responses/Error' }
+        '429': { $ref: '#/components/responses/Error' }
+  /assessments/{assessmentId}/history:
+    parameters:
+      - { name: assessmentId, in: path, required: true, schema: { type: string } }
+    get:
+      tags: ["Assessments"]
+      summary: "Change and room history."
+      description: "Authorization: TEACHER (owner)."
+      security: [{ sessionCookie: [] }]
+      responses:
+        '200': { $ref: '#/components/responses/Ok' }
+        '401': { $ref: '#/components/responses/Error' }
+        '403': { $ref: '#/components/responses/Error' }
+        '404': { $ref: '#/components/responses/Error' }
+        '409': { $ref: '#/components/responses/Error' }
+        '422': { $ref: '#/components/responses/Error' }
+        '429': { $ref: '#/components/responses/Error' }
+  /assessments/{assessmentId}/results:
+    parameters:
+      - { name: assessmentId, in: path, required: true, schema: { type: string } }
+    get:
+      tags: ["Assessments"]
+      summary: "Ranking and summary (live)."
+      description: "Authorization: TEACHER (owner)."
+      security: [{ sessionCookie: [] }]
+      parameters:
+        - { name: roomId, in: query, required: false, schema: { type: string } }
+      responses:
+        '200': { $ref: '#/components/responses/Ok' }
+        '401': { $ref: '#/components/responses/Error' }
+        '403': { $ref: '#/components/responses/Error' }
+        '404': { $ref: '#/components/responses/Error' }
+        '409': { $ref: '#/components/responses/Error' }
+        '422': { $ref: '#/components/responses/Error' }
+        '429': { $ref: '#/components/responses/Error' }
+  /assessments/{assessmentId}/export:
+    parameters:
+      - { name: assessmentId, in: path, required: true, schema: { type: string } }
+    get:
+      tags: ["Assessments"]
+      summary: "Results as CSV (UTF-8 with BOM, formula-injection safe)."
+      description: "Authorization: TEACHER (owner)."
+      security: [{ sessionCookie: [] }]
+      parameters:
+        - { name: roomId, in: query, required: false, schema: { type: string } }
+      responses:
+        '200':
+          description: CSV file
+          content:
+            text/csv: { schema: { type: string } }
+        '401': { $ref: '#/components/responses/Error' }
+        '403': { $ref: '#/components/responses/Error' }
+        '404': { $ref: '#/components/responses/Error' }
+        '409': { $ref: '#/components/responses/Error' }
+        '422': { $ref: '#/components/responses/Error' }
+        '429': { $ref: '#/components/responses/Error' }
+  /assessments/{assessmentId}/similarity:
+    parameters:
+      - { name: assessmentId, in: path, required: true, schema: { type: string } }
+    get:
+      tags: ["Assessments"]
+      summary: "Pairs of similar final solutions for teacher review (indicator, not evidence) (extension)."
+      description: "Authorization: TEACHER (owner)."
+      security: [{ sessionCookie: [] }]
+      parameters:
+        - { name: roomId, in: query, required: false, schema: { type: string } }
+        - { name: threshold, in: query, required: false, schema: { type: string } }
+      responses:
+        '200': { $ref: '#/components/responses/Ok' }
+        '401': { $ref: '#/components/responses/Error' }
+        '403': { $ref: '#/components/responses/Error' }
+        '404': { $ref: '#/components/responses/Error' }
+        '409': { $ref: '#/components/responses/Error' }
+        '422': { $ref: '#/components/responses/Error' }
+        '429': { $ref: '#/components/responses/Error' }
+  /assessments/{assessmentId}/submissions:
+    parameters:
+      - { name: assessmentId, in: path, required: true, schema: { type: string } }
+    get:
+      tags: ["Submissions"]
+      summary: "Submission monitor with filters and cursor."
+      description: "Authorization: TEACHER (owner)."
+      security: [{ sessionCookie: [] }]
+      parameters:
+        - { name: roomId, in: query, required: false, schema: { type: string } }
+        - { name: participantId, in: query, required: false, schema: { type: string } }
+        - { name: assessmentProblemId, in: query, required: false, schema: { type: string } }
+        - { name: verdict, in: query, required: false, schema: { type: string } }
+        - { name: q, in: query, required: false, schema: { type: string } }
+        - { name: sort, in: query, required: false, schema: { type: string } }
+        - { name: cursor, in: query, required: false, schema: { type: string } }
+        - { name: take, in: query, required: false, schema: { type: string } }
+      responses:
+        '200': { $ref: '#/components/responses/Ok' }
+        '401': { $ref: '#/components/responses/Error' }
+        '403': { $ref: '#/components/responses/Error' }
+        '404': { $ref: '#/components/responses/Error' }
+        '409': { $ref: '#/components/responses/Error' }
+        '422': { $ref: '#/components/responses/Error' }
+        '429': { $ref: '#/components/responses/Error' }
+  /assessments/{assessmentId}/submissions/{submissionId}:
+    parameters:
+      - { name: assessmentId, in: path, required: true, schema: { type: string } }
+      - { name: submissionId, in: path, required: true, schema: { type: string } }
+    get:
+      tags: ["Submissions"]
+      summary: "Source code, compiler output, runtime error, per-test verdicts."
+      description: "Authorization: TEACHER (owner)."
+      security: [{ sessionCookie: [] }]
+      responses:
+        '200': { $ref: '#/components/responses/Ok' }
+        '401': { $ref: '#/components/responses/Error' }
+        '403': { $ref: '#/components/responses/Error' }
+        '404': { $ref: '#/components/responses/Error' }
+        '409': { $ref: '#/components/responses/Error' }
+        '422': { $ref: '#/components/responses/Error' }
+        '429': { $ref: '#/components/responses/Error' }
+  /assessments/{assessmentId}/students/{studentId}/submissions:
+    parameters:
+      - { name: assessmentId, in: path, required: true, schema: { type: string } }
+      - { name: studentId, in: path, required: true, schema: { type: string } }
+    get:
+      tags: ["Submissions"]
+      summary: "History of one student (participant id or roster student id)."
+      description: "Authorization: TEACHER (owner)."
+      security: [{ sessionCookie: [] }]
+      responses:
+        '200': { $ref: '#/components/responses/Ok' }
+        '401': { $ref: '#/components/responses/Error' }
+        '403': { $ref: '#/components/responses/Error' }
+        '404': { $ref: '#/components/responses/Error' }
+        '409': { $ref: '#/components/responses/Error' }
+        '422': { $ref: '#/components/responses/Error' }
+        '429': { $ref: '#/components/responses/Error' }
+  /assessments/{assessmentId}/submissions/export:
+    parameters:
+      - { name: assessmentId, in: path, required: true, schema: { type: string } }
+    get:
+      tags: ["Submissions"]
+      summary: "Submission log as CSV (same filters as the monitor)."
+      description: "Authorization: TEACHER (owner)."
+      security: [{ sessionCookie: [] }]
+      responses:
+        '200':
+          description: CSV file
+          content:
+            text/csv: { schema: { type: string } }
+        '401': { $ref: '#/components/responses/Error' }
+        '403': { $ref: '#/components/responses/Error' }
+        '404': { $ref: '#/components/responses/Error' }
+        '409': { $ref: '#/components/responses/Error' }
+        '422': { $ref: '#/components/responses/Error' }
+        '429': { $ref: '#/components/responses/Error' }
+  /rooms:
+    get:
+      tags: ["Rooms"]
+      summary: "The teacher's rooms (extension)."
+      description: "Authorization: TEACHER."
+      security: [{ sessionCookie: [] }]
+      parameters:
+        - { name: status, in: query, required: false, schema: { type: string } }
+        - { name: assessmentId, in: query, required: false, schema: { type: string } }
+      responses:
+        '200': { $ref: '#/components/responses/Ok' }
+        '401': { $ref: '#/components/responses/Error' }
+        '403': { $ref: '#/components/responses/Error' }
+        '404': { $ref: '#/components/responses/Error' }
+        '409': { $ref: '#/components/responses/Error' }
+        '422': { $ref: '#/components/responses/Error' }
+        '429': { $ref: '#/components/responses/Error' }
+    post:
+      tags: ["Rooms"]
+      summary: "Open a room with a unique server-generated code (DALA-######)."
+      description: "Authorization: TEACHER (active school)."
+      security: [{ sessionCookie: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/RoomCreate' }
+      responses:
+        '201': { $ref: '#/components/responses/Ok' }
+        '401': { $ref: '#/components/responses/Error' }
+        '403': { $ref: '#/components/responses/Error' }
+        '404': { $ref: '#/components/responses/Error' }
+        '409': { $ref: '#/components/responses/Error' }
+        '422': { $ref: '#/components/responses/Error' }
+        '429': { $ref: '#/components/responses/Error' }
+  /rooms/{roomId}:
+    parameters:
+      - { name: roomId, in: path, required: true, schema: { type: string } }
+    get:
+      tags: ["Rooms"]
+      summary: "Teacher view of the room."
+      description: "Authorization: TEACHER (owner)."
+      security: [{ sessionCookie: [] }]
+      responses:
+        '200': { $ref: '#/components/responses/Ok' }
+        '401': { $ref: '#/components/responses/Error' }
+        '403': { $ref: '#/components/responses/Error' }
+        '404': { $ref: '#/components/responses/Error' }
+        '409': { $ref: '#/components/responses/Error' }
+        '422': { $ref: '#/components/responses/Error' }
+        '429': { $ref: '#/components/responses/Error' }
+  /rooms/{roomId}/status:
+    parameters:
+      - { name: roomId, in: path, required: true, schema: { type: string } }
+    get:
+      tags: ["Rooms"]
+      summary: "Public preview by id or code (title, teacher, status, timer)."
+      description: "Authorization: public (rate limited)."
+      security: []
+      responses:
+        '200': { $ref: '#/components/responses/Ok' }
+        '400': { $ref: '#/components/responses/Error' }
+        '409': { $ref: '#/components/responses/Error' }
+        '422': { $ref: '#/components/responses/Error' }
+        '429': { $ref: '#/components/responses/Error' }
+  /rooms/{roomId}/join:
+    parameters:
+      - { name: roomId, in: path, required: true, schema: { type: string } }
+    post:
+      tags: ["Rooms"]
+      summary: "Join by id or code; issues an HTTP-only participant cookie and a one-time rejoin code."
+      description: "Authorization: public (rate limited)."
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/JoinRequest' }
+      responses:
+        '200': { $ref: '#/components/responses/Ok' }
+        '400': { $ref: '#/components/responses/Error' }
+        '409': { $ref: '#/components/responses/Error' }
+        '422': { $ref: '#/components/responses/Error' }
+        '429': { $ref: '#/components/responses/Error' }
+  /rooms/{roomId}/leave:
+    parameters:
+      - { name: roomId, in: path, required: true, schema: { type: string } }
+    post:
+      tags: ["Rooms"]
+      summary: "Leave the room (results kept; rejoin possible)."
+      description: "Authorization: participant."
+      security: [{ participantCookie: [] }]
+      responses:
+        '200': { $ref: '#/components/responses/Ok' }
+        '401': { $ref: '#/components/responses/Error' }
+        '403': { $ref: '#/components/responses/Error' }
+        '404': { $ref: '#/components/responses/Error' }
+        '409': { $ref: '#/components/responses/Error' }
+        '422': { $ref: '#/components/responses/Error' }
+        '429': { $ref: '#/components/responses/Error' }
+  /rooms/{roomId}/participants:
+    parameters:
+      - { name: roomId, in: path, required: true, schema: { type: string } }
+    get:
+      tags: ["Rooms"]
+      summary: "Live monitor table (poll every 2–3 s)."
+      description: "Authorization: TEACHER (owner)."
+      security: [{ sessionCookie: [] }]
+      responses:
+        '200': { $ref: '#/components/responses/Ok' }
+        '401': { $ref: '#/components/responses/Error' }
+        '403': { $ref: '#/components/responses/Error' }
+        '404': { $ref: '#/components/responses/Error' }
+        '409': { $ref: '#/components/responses/Error' }
+        '422': { $ref: '#/components/responses/Error' }
+        '429': { $ref: '#/components/responses/Error' }
+  /rooms/{roomId}/participants/{participantId}:
+    parameters:
+      - { name: roomId, in: path, required: true, schema: { type: string } }
+      - { name: participantId, in: path, required: true, schema: { type: string } }
+    get:
+      tags: ["Rooms"]
+      summary: "Individual student details, integrity events, submissions (extension)."
+      description: "Authorization: TEACHER (owner)."
+      security: [{ sessionCookie: [] }]
+      responses:
+        '200': { $ref: '#/components/responses/Ok' }
+        '401': { $ref: '#/components/responses/Error' }
+        '403': { $ref: '#/components/responses/Error' }
+        '404': { $ref: '#/components/responses/Error' }
+        '409': { $ref: '#/components/responses/Error' }
+        '422': { $ref: '#/components/responses/Error' }
+        '429': { $ref: '#/components/responses/Error' }
+  /rooms/{roomId}/start:
+    parameters:
+      - { name: roomId, in: path, required: true, schema: { type: string } }
+    post:
+      tags: ["Rooms"]
+      summary: "Timer control: start. Server-authoritative; invalid transitions return 409 INVALID_TRANSITION."
+      description: "Authorization: TEACHER (owner)."
+      security: [{ sessionCookie: [] }]
+      responses:
+        '200': { $ref: '#/components/responses/Ok' }
+        '401': { $ref: '#/components/responses/Error' }
+        '403': { $ref: '#/components/responses/Error' }
+        '404': { $ref: '#/components/responses/Error' }
+        '409': { $ref: '#/components/responses/Error' }
+        '422': { $ref: '#/components/responses/Error' }
+        '429': { $ref: '#/components/responses/Error' }
+  /rooms/{roomId}/pause:
+    parameters:
+      - { name: roomId, in: path, required: true, schema: { type: string } }
+    post:
+      tags: ["Rooms"]
+      summary: "Timer control: pause. Server-authoritative; invalid transitions return 409 INVALID_TRANSITION."
+      description: "Authorization: TEACHER (owner)."
+      security: [{ sessionCookie: [] }]
+      responses:
+        '200': { $ref: '#/components/responses/Ok' }
+        '401': { $ref: '#/components/responses/Error' }
+        '403': { $ref: '#/components/responses/Error' }
+        '404': { $ref: '#/components/responses/Error' }
+        '409': { $ref: '#/components/responses/Error' }
+        '422': { $ref: '#/components/responses/Error' }
+        '429': { $ref: '#/components/responses/Error' }
+  /rooms/{roomId}/resume:
+    parameters:
+      - { name: roomId, in: path, required: true, schema: { type: string } }
+    post:
+      tags: ["Rooms"]
+      summary: "Timer control: resume. Server-authoritative; invalid transitions return 409 INVALID_TRANSITION."
+      description: "Authorization: TEACHER (owner)."
+      security: [{ sessionCookie: [] }]
+      responses:
+        '200': { $ref: '#/components/responses/Ok' }
+        '401': { $ref: '#/components/responses/Error' }
+        '403': { $ref: '#/components/responses/Error' }
+        '404': { $ref: '#/components/responses/Error' }
+        '409': { $ref: '#/components/responses/Error' }
+        '422': { $ref: '#/components/responses/Error' }
+        '429': { $ref: '#/components/responses/Error' }
+  /rooms/{roomId}/end:
+    parameters:
+      - { name: roomId, in: path, required: true, schema: { type: string } }
+    post:
+      tags: ["Rooms"]
+      summary: "Timer control: end. Server-authoritative; invalid transitions return 409 INVALID_TRANSITION."
+      description: "Authorization: TEACHER (owner)."
+      security: [{ sessionCookie: [] }]
+      responses:
+        '200': { $ref: '#/components/responses/Ok' }
+        '401': { $ref: '#/components/responses/Error' }
+        '403': { $ref: '#/components/responses/Error' }
+        '404': { $ref: '#/components/responses/Error' }
+        '409': { $ref: '#/components/responses/Error' }
+        '422': { $ref: '#/components/responses/Error' }
+        '429': { $ref: '#/components/responses/Error' }
+  /rooms/{roomId}/timer:
+    parameters:
+      - { name: roomId, in: path, required: true, schema: { type: string } }
+    get:
+      tags: ["Rooms"]
+      summary: "Authoritative timer state with server time."
+      description: "Authorization: TEACHER (owner) or participant."
+      security: [{ participantCookie: [] }, { sessionCookie: [] }]
+      responses:
+        '200': { $ref: '#/components/responses/Ok' }
+        '401': { $ref: '#/components/responses/Error' }
+        '403': { $ref: '#/components/responses/Error' }
+        '404': { $ref: '#/components/responses/Error' }
+        '409': { $ref: '#/components/responses/Error' }
+        '422': { $ref: '#/components/responses/Error' }
+        '429': { $ref: '#/components/responses/Error' }
+  /rooms/{roomId}/leaderboard:
+    parameters:
+      - { name: roomId, in: path, required: true, schema: { type: string } }
+    get:
+      tags: ["Rooms"]
+      summary: "Leaderboard (always visible to the teacher) (extension)."
+      description: "Authorization: TEACHER (owner)."
+      security: [{ sessionCookie: [] }]
+      responses:
+        '200': { $ref: '#/components/responses/Ok' }
+        '401': { $ref: '#/components/responses/Error' }
+        '403': { $ref: '#/components/responses/Error' }
+        '404': { $ref: '#/components/responses/Error' }
+        '409': { $ref: '#/components/responses/Error' }
+        '422': { $ref: '#/components/responses/Error' }
+        '429': { $ref: '#/components/responses/Error' }
+  /exam/state:
+    get:
+      tags: ["Exam (participant)"]
+      summary: "Participant state; also the heartbeat. Query current=assessmentProblemId."
+      description: "Authorization: participant."
+      security: [{ participantCookie: [] }]
+      parameters:
+        - { name: current, in: query, required: false, schema: { type: string } }
+      responses:
+        '200': { $ref: '#/components/responses/Ok' }
+        '401': { $ref: '#/components/responses/Error' }
+        '403': { $ref: '#/components/responses/Error' }
+        '404': { $ref: '#/components/responses/Error' }
+        '409': { $ref: '#/components/responses/Error' }
+        '422': { $ref: '#/components/responses/Error' }
+        '429': { $ref: '#/components/responses/Error' }
+  /exam/problems:
+    get:
+      tags: ["Exam (participant)"]
+      summary: "Statements of assigned problems: public fields and sample tests only, plus own drafts."
+      description: "Authorization: participant."
+      security: [{ participantCookie: [] }]
+      responses:
+        '200': { $ref: '#/components/responses/Ok' }
+        '401': { $ref: '#/components/responses/Error' }
+        '403': { $ref: '#/components/responses/Error' }
+        '404': { $ref: '#/components/responses/Error' }
+        '409': { $ref: '#/components/responses/Error' }
+        '422': { $ref: '#/components/responses/Error' }
+        '429': { $ref: '#/components/responses/Error' }
+  /exam/drafts:
+    put:
+      tags: ["Exam (participant)"]
+      summary: "Autosave a code draft."
+      description: "Authorization: participant."
+      security: [{ participantCookie: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/DraftInput' }
+      responses:
+        '200': { $ref: '#/components/responses/Ok' }
+        '401': { $ref: '#/components/responses/Error' }
+        '403': { $ref: '#/components/responses/Error' }
+        '404': { $ref: '#/components/responses/Error' }
+        '409': { $ref: '#/components/responses/Error' }
+        '422': { $ref: '#/components/responses/Error' }
+        '429': { $ref: '#/components/responses/Error' }
+  /exam/violations:
+    post:
+      tags: ["Exam (participant)"]
+      summary: "Record an integrity observation (not an accusation)."
+      description: "Authorization: participant."
+      security: [{ participantCookie: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/ViolationInput' }
+      responses:
+        '200': { $ref: '#/components/responses/Ok' }
+        '401': { $ref: '#/components/responses/Error' }
+        '403': { $ref: '#/components/responses/Error' }
+        '404': { $ref: '#/components/responses/Error' }
+        '409': { $ref: '#/components/responses/Error' }
+        '422': { $ref: '#/components/responses/Error' }
+        '429': { $ref: '#/components/responses/Error' }
+  /exam/finish:
+    post:
+      tags: ["Exam (participant)"]
+      summary: "Finish early."
+      description: "Authorization: participant."
+      security: [{ participantCookie: [] }]
+      responses:
+        '200': { $ref: '#/components/responses/Ok' }
+        '401': { $ref: '#/components/responses/Error' }
+        '403': { $ref: '#/components/responses/Error' }
+        '404': { $ref: '#/components/responses/Error' }
+        '409': { $ref: '#/components/responses/Error' }
+        '422': { $ref: '#/components/responses/Error' }
+        '429': { $ref: '#/components/responses/Error' }
+  /exam/result:
+    get:
+      tags: ["Exam (participant)"]
+      summary: "Final result screen data (no answers, hidden tests or reference code)."
+      description: "Authorization: participant."
+      security: [{ participantCookie: [] }]
+      responses:
+        '200': { $ref: '#/components/responses/Ok' }
+        '401': { $ref: '#/components/responses/Error' }
+        '403': { $ref: '#/components/responses/Error' }
+        '404': { $ref: '#/components/responses/Error' }
+        '409': { $ref: '#/components/responses/Error' }
+        '422': { $ref: '#/components/responses/Error' }
+        '429': { $ref: '#/components/responses/Error' }
+  /exam/leaderboard:
+    get:
+      tags: ["Exam (participant)"]
+      summary: "Leaderboard if the teacher enabled it (403 otherwise)."
+      description: "Authorization: participant."
+      security: [{ participantCookie: [] }]
+      responses:
+        '200': { $ref: '#/components/responses/Ok' }
+        '401': { $ref: '#/components/responses/Error' }
+        '403': { $ref: '#/components/responses/Error' }
+        '404': { $ref: '#/components/responses/Error' }
+        '409': { $ref: '#/components/responses/Error' }
+        '422': { $ref: '#/components/responses/Error' }
+        '429': { $ref: '#/components/responses/Error' }
+  /submissions/run:
+    post:
+      tags: ["Submissions"]
+      summary: "Custom run on own input (not graded, no attempt used)."
+      description: "Authorization: participant."
+      security: [{ participantCookie: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/RunRequest' }
+      responses:
+        '200': { $ref: '#/components/responses/Ok' }
+        '401': { $ref: '#/components/responses/Error' }
+        '403': { $ref: '#/components/responses/Error' }
+        '404': { $ref: '#/components/responses/Error' }
+        '409': { $ref: '#/components/responses/Error' }
+        '422': { $ref: '#/components/responses/Error' }
+        '429': { $ref: '#/components/responses/Error' }
+  /submissions/run/{jobId}:
+    parameters:
+      - { name: jobId, in: path, required: true, schema: { type: string } }
+    get:
+      tags: ["Submissions"]
+      summary: "Custom run result."
+      description: "Authorization: participant (owner)."
+      security: [{ participantCookie: [] }]
+      responses:
+        '200': { $ref: '#/components/responses/Ok' }
+        '401': { $ref: '#/components/responses/Error' }
+        '403': { $ref: '#/components/responses/Error' }
+        '404': { $ref: '#/components/responses/Error' }
+        '409': { $ref: '#/components/responses/Error' }
+        '422': { $ref: '#/components/responses/Error' }
+        '429': { $ref: '#/components/responses/Error' }
+  /submissions/submit:
+    post:
+      tags: ["Submissions"]
+      summary: "Graded submission. Attempts are counted transactionally on the server; idempotencyKey makes retries safe. 201 created, 200 duplicate."
+      description: "Authorization: participant."
+      security: [{ participantCookie: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/SubmitRequest' }
+      responses:
+        '201': { $ref: '#/components/responses/Ok' }
+        '401': { $ref: '#/components/responses/Error' }
+        '403': { $ref: '#/components/responses/Error' }
+        '404': { $ref: '#/components/responses/Error' }
+        '409': { $ref: '#/components/responses/Error' }
+        '422': { $ref: '#/components/responses/Error' }
+        '429': { $ref: '#/components/responses/Error' }
+  /submissions/{submissionId}:
+    parameters:
+      - { name: submissionId, in: path, required: true, schema: { type: string } }
+    get:
+      tags: ["Submissions"]
+      summary: "Student view (verdict, points, own compiler output) or full teacher view."
+      description: "Authorization: participant (owner) or TEACHER (owner)."
+      security: [{ participantCookie: [] }]
+      responses:
+        '200': { $ref: '#/components/responses/Ok' }
+        '401': { $ref: '#/components/responses/Error' }
+        '403': { $ref: '#/components/responses/Error' }
+        '404': { $ref: '#/components/responses/Error' }
+        '409': { $ref: '#/components/responses/Error' }
+        '422': { $ref: '#/components/responses/Error' }
+        '429': { $ref: '#/components/responses/Error' }
+  /submissions/{submissionId}/status:
+    parameters:
+      - { name: submissionId, in: path, required: true, schema: { type: string } }
+    get:
+      tags: ["Submissions"]
+      summary: "Polling endpoint; advances judging."
+      description: "Authorization: participant (owner) or TEACHER (owner)."
+      security: [{ participantCookie: [] }]
+      responses:
+        '200': { $ref: '#/components/responses/Ok' }
+        '401': { $ref: '#/components/responses/Error' }
+        '403': { $ref: '#/components/responses/Error' }
+        '404': { $ref: '#/components/responses/Error' }
+        '409': { $ref: '#/components/responses/Error' }
+        '422': { $ref: '#/components/responses/Error' }
+        '429': { $ref: '#/components/responses/Error' }
+  /student/dashboard:
+    get:
+      tags: ["Student"]
+      summary: "Registered student's own dashboard."
+      description: "Authorization: STUDENT."
+      security: [{ sessionCookie: [] }]
+      responses:
+        '200': { $ref: '#/components/responses/Ok' }
+        '401': { $ref: '#/components/responses/Error' }
+        '403': { $ref: '#/components/responses/Error' }
+        '404': { $ref: '#/components/responses/Error' }
+        '409': { $ref: '#/components/responses/Error' }
+        '422': { $ref: '#/components/responses/Error' }
+        '429': { $ref: '#/components/responses/Error' }
+  /student/exams:
+    get:
+      tags: ["Student"]
+      summary: "Exams taken and assigned to the student's classes."
+      description: "Authorization: STUDENT."
+      security: [{ sessionCookie: [] }]
+      responses:
+        '200': { $ref: '#/components/responses/Ok' }
+        '401': { $ref: '#/components/responses/Error' }
+        '403': { $ref: '#/components/responses/Error' }
+        '404': { $ref: '#/components/responses/Error' }
+        '409': { $ref: '#/components/responses/Error' }
+        '422': { $ref: '#/components/responses/Error' }
+        '429': { $ref: '#/components/responses/Error' }
+  /student/exams/{assessmentId}:
+    parameters:
+      - { name: assessmentId, in: path, required: true, schema: { type: string } }
+    get:
+      tags: ["Student"]
+      summary: "One exam from the student's own list."
+      description: "Authorization: STUDENT."
+      security: [{ sessionCookie: [] }]
+      responses:
+        '200': { $ref: '#/components/responses/Ok' }
+        '401': { $ref: '#/components/responses/Error' }
+        '403': { $ref: '#/components/responses/Error' }
+        '404': { $ref: '#/components/responses/Error' }
+        '409': { $ref: '#/components/responses/Error' }
+        '422': { $ref: '#/components/responses/Error' }
+        '429': { $ref: '#/components/responses/Error' }
+  /student/exams/{assessmentId}/results:
+    parameters:
+      - { name: assessmentId, in: path, required: true, schema: { type: string } }
+    get:
+      tags: ["Student"]
+      summary: "Own results and submission history."
+      description: "Authorization: STUDENT."
+      security: [{ sessionCookie: [] }]
+      responses:
+        '200': { $ref: '#/components/responses/Ok' }
+        '401': { $ref: '#/components/responses/Error' }
+        '403': { $ref: '#/components/responses/Error' }
+        '404': { $ref: '#/components/responses/Error' }
+        '409': { $ref: '#/components/responses/Error' }
+        '422': { $ref: '#/components/responses/Error' }
+        '429': { $ref: '#/components/responses/Error' }
+  /student/profile:
+    get:
+      tags: ["Student"]
+      summary: "Profile."
+      description: "Authorization: STUDENT."
+      security: [{ sessionCookie: [] }]
+      responses:
+        '200': { $ref: '#/components/responses/Ok' }
+        '401': { $ref: '#/components/responses/Error' }
+        '403': { $ref: '#/components/responses/Error' }
+        '404': { $ref: '#/components/responses/Error' }
+        '409': { $ref: '#/components/responses/Error' }
+        '422': { $ref: '#/components/responses/Error' }
+        '429': { $ref: '#/components/responses/Error' }
+    patch:
+      tags: ["Student"]
+      summary: "Update interface language."
+      description: "Authorization: STUDENT."
+      security: [{ sessionCookie: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/LocaleRequest' }
+      responses:
+        '200': { $ref: '#/components/responses/Ok' }
+        '401': { $ref: '#/components/responses/Error' }
+        '403': { $ref: '#/components/responses/Error' }
+        '404': { $ref: '#/components/responses/Error' }
+        '409': { $ref: '#/components/responses/Error' }
+        '422': { $ref: '#/components/responses/Error' }
+        '429': { $ref: '#/components/responses/Error' }
+  /analytics/overview:
+    get:
+      tags: ["Analytics"]
+      summary: "Teacher: own official exams; Super Admin: platform aggregates."
+      description: "Authorization: TEACHER or SUPER_ADMIN."
+      security: [{ sessionCookie: [] }]
+      responses:
+        '200': { $ref: '#/components/responses/Ok' }
+        '401': { $ref: '#/components/responses/Error' }
+        '403': { $ref: '#/components/responses/Error' }
+        '404': { $ref: '#/components/responses/Error' }
+        '409': { $ref: '#/components/responses/Error' }
+        '422': { $ref: '#/components/responses/Error' }
+        '429': { $ref: '#/components/responses/Error' }
+  /analytics/classes/{classId}:
+    parameters:
+      - { name: classId, in: path, required: true, schema: { type: string } }
+    get:
+      tags: ["Analytics"]
+      summary: "Class performance and topics."
+      description: "Authorization: TEACHER (owner)."
+      security: [{ sessionCookie: [] }]
+      responses:
+        '200': { $ref: '#/components/responses/Ok' }
+        '401': { $ref: '#/components/responses/Error' }
+        '403': { $ref: '#/components/responses/Error' }
+        '404': { $ref: '#/components/responses/Error' }
+        '409': { $ref: '#/components/responses/Error' }
+        '422': { $ref: '#/components/responses/Error' }
+        '429': { $ref: '#/components/responses/Error' }
+  /analytics/assessments/{assessmentId}:
+    parameters:
+      - { name: assessmentId, in: path, required: true, schema: { type: string } }
+    get:
+      tags: ["Analytics"]
+      summary: "Problem difficulty, acceptance, attempts, compile errors, distributions, ranking."
+      description: "Authorization: TEACHER (owner)."
+      security: [{ sessionCookie: [] }]
+      responses:
+        '200': { $ref: '#/components/responses/Ok' }
+        '401': { $ref: '#/components/responses/Error' }
+        '403': { $ref: '#/components/responses/Error' }
+        '404': { $ref: '#/components/responses/Error' }
+        '409': { $ref: '#/components/responses/Error' }
+        '422': { $ref: '#/components/responses/Error' }
+        '429': { $ref: '#/components/responses/Error' }
+  /analytics/students/{studentId}:
+    parameters:
+      - { name: studentId, in: path, required: true, schema: { type: string } }
+    get:
+      tags: ["Analytics"]
+      summary: "Progress, strengths and topics to improve."
+      description: "Authorization: TEACHER (visible student)."
+      security: [{ sessionCookie: [] }]
+      responses:
+        '200': { $ref: '#/components/responses/Ok' }
+        '401': { $ref: '#/components/responses/Error' }
+        '403': { $ref: '#/components/responses/Error' }
+        '404': { $ref: '#/components/responses/Error' }
+        '409': { $ref: '#/components/responses/Error' }
+        '422': { $ref: '#/components/responses/Error' }
+        '429': { $ref: '#/components/responses/Error' }
+  /analytics/topics:
+    get:
+      tags: ["Analytics"]
+      summary: "Topic performance."
+      description: "Authorization: TEACHER."
+      security: [{ sessionCookie: [] }]
+      responses:
+        '200': { $ref: '#/components/responses/Ok' }
+        '401': { $ref: '#/components/responses/Error' }
+        '403': { $ref: '#/components/responses/Error' }
+        '404': { $ref: '#/components/responses/Error' }
+        '409': { $ref: '#/components/responses/Error' }
+        '422': { $ref: '#/components/responses/Error' }
+        '429': { $ref: '#/components/responses/Error' }
+  /ai/problems/generate:
+    post:
+      tags: ["AI"]
+      summary: "Generate draft problems with Gemini (server-side key, Zod-validated, rate limited). Nothing is saved."
+      description: "Authorization: TEACHER (active school)."
+      security: [{ sessionCookie: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/AiGenerate' }
+      responses:
+        '200': { $ref: '#/components/responses/Ok' }
+        '401': { $ref: '#/components/responses/Error' }
+        '403': { $ref: '#/components/responses/Error' }
+        '404': { $ref: '#/components/responses/Error' }
+        '409': { $ref: '#/components/responses/Error' }
+        '422': { $ref: '#/components/responses/Error' }
+        '429': { $ref: '#/components/responses/Error' }
+  /ai/problems/validate:
+    post:
+      tags: ["AI"]
+      summary: "Schema and static validation of an edited generated problem."
+      description: "Authorization: TEACHER."
+      security: [{ sessionCookie: [] }]
+      responses:
+        '200': { $ref: '#/components/responses/Ok' }
+        '401': { $ref: '#/components/responses/Error' }
+        '403': { $ref: '#/components/responses/Error' }
+        '404': { $ref: '#/components/responses/Error' }
+        '409': { $ref: '#/components/responses/Error' }
+        '422': { $ref: '#/components/responses/Error' }
+        '429': { $ref: '#/components/responses/Error' }
+  /ai/status:
+    get:
+      tags: ["AI"]
+      summary: "Whether AI is configured/enabled and the remaining daily quota."
+      description: "Authorization: TEACHER."
+      security: [{ sessionCookie: [] }]
+      responses:
+        '200': { $ref: '#/components/responses/Ok' }
+        '401': { $ref: '#/components/responses/Error' }
+        '403': { $ref: '#/components/responses/Error' }
+        '404': { $ref: '#/components/responses/Error' }
+        '409': { $ref: '#/components/responses/Error' }
+        '422': { $ref: '#/components/responses/Error' }
+        '429': { $ref: '#/components/responses/Error' }
+  /judge/health:
+    get:
+      tags: ["Judge"]
+      summary: "Judge Worker availability (extension)."
+      description: "Authorization: TEACHER or SUPER_ADMIN."
+      security: [{ sessionCookie: [] }]
+      responses:
+        '200': { $ref: '#/components/responses/Ok' }
+        '401': { $ref: '#/components/responses/Error' }
+        '403': { $ref: '#/components/responses/Error' }
+        '404': { $ref: '#/components/responses/Error' }
+        '409': { $ref: '#/components/responses/Error' }
+        '422': { $ref: '#/components/responses/Error' }
+        '429': { $ref: '#/components/responses/Error' }
+components:
+  securitySchemes:
+    sessionCookie: { type: apiKey, in: cookie, name: dq_session, description: "Account session (HTTP-only, SameSite=Lax)." }
+    participantCookie: { type: apiKey, in: cookie, name: dq_participant, description: "Examination participant (HTTP-only, issued by /rooms/{roomId}/join)." }
+  responses:
+    Ok:
+      description: Success
+      content:
+        application/json:
+          schema:
+            type: object
+            required: [success, data]
+            properties:
+              success: { type: boolean, const: true }
+              data: {}
+    Error:
+      description: Error (see docs/api/errors.md for codes)
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/ErrorEnvelope' }
+  schemas:
+    ErrorEnvelope:
+      type: object
+      required: [success, error]
+      properties:
+        success: { type: boolean, const: false }
+        error:
+          type: object
+          required: [code, message]
+          properties:
+            code: { type: string, example: VALIDATION_ERROR }
+            message: { type: string }
+            details: {}
+    LoginRequest:
+      type: object
+      required: [identifier, password]
+      properties:
+        identifier: { type: string, description: "E-mail or username" }
+        password: { type: string }
+        mfaCode: { type: string, description: "6-digit TOTP when MFA is enabled" }
+    TeacherRegistration:
+      type: object
+      required: [fullName, email, username, password, passwordConfirm, schoolKey, invitationKey]
+      properties:
+        fullName: { type: string }
+        email: { type: string, format: email }
+        username: { type: string, pattern: '^[a-z0-9_.-]{3,32}$' }
+        password: { type: string, minLength: 10 }
+        passwordConfirm: { type: string }
+        schoolKey: { type: string, example: DALA-SCH-XXXX-XXXX-XXXX-XXXX }
+        invitationKey: { type: string, example: DALA-TCH-XXXX-XXXX-XXXX-XXXX }
+    PasswordChange:
+      type: object
+      required: [currentPassword, newPassword, newPasswordConfirm]
+      properties: { currentPassword: { type: string }, newPassword: { type: string }, newPasswordConfirm: { type: string } }
+    PasswordForgot: { type: object, required: [email], properties: { email: { type: string, format: email } } }
+    PasswordReset:
+      type: object
+      required: [token, newPassword, newPasswordConfirm]
+      properties: { token: { type: string }, newPassword: { type: string }, newPasswordConfirm: { type: string } }
+    MfaRequest:
+      type: object
+      required: [action]
+      properties: { action: { enum: [setup, enable, disable] }, code: { type: string }, password: { type: string } }
+    LocaleRequest: { type: object, required: [locale], properties: { locale: { enum: [ru, kk] } } }
+    SchoolInput:
+      type: object
+      required: [name, slug, city, country, contactEmail]
+      properties:
+        name: { type: string }
+        slug: { type: string, pattern: '^[a-z0-9-]{3,48}$' }
+        city: { type: string }
+        country: { type: string }
+        contactEmail: { type: string, format: email }
+        expiresAt: { type: [string, "null"], format: date-time }
+        notes: { type: [string, "null"] }
+        requireRegisteredStudents: { type: boolean }
+        licenseType: { enum: [TRIAL, BASIC, STANDARD, ENTERPRISE] }
+    SchoolPatch: { allOf: [{ $ref: '#/components/schemas/SchoolInput' }], description: "Any subset of SchoolInput fields." }
+    TeacherStatus: { type: object, required: [status], properties: { status: { enum: [ACTIVE, SUSPENDED] }, reason: { type: string } } }
+    AccessKeyCreate:
+      type: object
+      required: [type, schoolId]
+      properties:
+        type: { enum: [SCHOOL_ACCESS, TEACHER_INVITATION] }
+        schoolId: { type: string }
+        expiresAt: { type: [string, "null"], format: date-time }
+        maxActivations: { type: [integer, "null"], description: "null = unlimited; invitations default to 1 (single-use)" }
+        description: { type: string }
+        count: { type: integer, minimum: 1, maximum: 50, default: 1 }
+    LicenseInput:
+      type: object
+      required: [schoolId, type]
+      properties:
+        schoolId: { type: string }
+        type: { enum: [TRIAL, BASIC, STANDARD, ENTERPRISE] }
+        startsAt: { type: string, format: date-time }
+        expiresAt: { type: [string, "null"], format: date-time }
+        maxTeachers: { type: [integer, "null"] }
+        maxStudents: { type: [integer, "null"] }
+        notes: { type: [string, "null"] }
+    LicensePatch: { allOf: [{ $ref: '#/components/schemas/LicenseInput' }], description: "Any subset; status ACTIVE/EXPIRED/REVOKED." }
+    PlatformSettingsPatch:
+      type: object
+      properties:
+        teacherRegistrationOpen: { type: boolean }
+        aiEnabled: { type: boolean }
+        aiDailyLimitPerTeacher: { type: integer }
+        maxRoomParticipants: { type: integer }
+        announcementRu: { type: string }
+        announcementKk: { type: string }
+    TeacherProfilePatch: { type: object, properties: { fullName: { type: string }, email: { type: string, format: email } } }
+    TeacherSettingsPatch:
+      type: object
+      properties:
+        defaultLanguage: { enum: [CPP, PYTHON] }
+        defaultDurationMinutes: { type: integer }
+        defaultAttempts: { type: [integer, "null"], enum: [1, 2, 3, 5, 10, null] }
+        monitorSound: { type: boolean }
+    ClassInput:
+      type: object
+      required: [name]
+      properties: { name: { type: string, maxLength: 40 }, gradeLevel: { type: [string, "null"] }, description: { type: [string, "null"] } }
+    ClassPatch: { allOf: [{ $ref: '#/components/schemas/ClassInput' }], properties: { archived: { type: boolean } }, description: "Any subset." }
+    StudentInput:
+      type: object
+      required: [fullName]
+      properties: { fullName: { type: string }, studentCode: { type: string }, email: { type: string, format: email } }
+    AddStudents:
+      type: object
+      properties:
+        students: { type: array, items: { $ref: '#/components/schemas/StudentInput' } }
+        studentIds: { type: array, items: { type: string } }
+        createAccounts: { type: boolean, default: false }
+    CsvImport:
+      type: object
+      required: [classId, csv]
+      properties:
+        classId: { type: string }
+        csv: { type: string, description: "Columns: full name; student code (optional); e-mail (optional). Delimiter , ; or tab." }
+        commit: { type: boolean, default: false }
+        createAccounts: { type: boolean, default: false }
+    TestCaseInput:
+      type: object
+      required: [input, expectedOutput]
+      properties: { input: { type: string }, expectedOutput: { type: string }, isSample: { type: boolean, default: false }, weight: { type: integer, default: 1 } }
+    ProblemInput:
+      type: object
+      required: [title, statement]
+      properties:
+        title: { type: string }
+        statement: { type: string }
+        inputFormat: { type: string }
+        outputFormat: { type: string }
+        constraints: { type: string }
+        difficulty: { enum: [EASY, MEDIUM, HARD] }
+        language: { type: [string, "null"], enum: [CPP, PYTHON, null], description: "null = usable in both" }
+        topic: { type: string }
+        tags: { type: array, items: { type: string } }
+        educationLevel: { type: [string, "null"] }
+        timeLimitMs: { type: integer, minimum: 250, maximum: 10000 }
+        memoryLimitMb: { type: integer, minimum: 32, maximum: 1024 }
+        points: { type: integer, minimum: 1, maximum: 100, default: 3 }
+        starterCodeCpp: { type: [string, "null"] }
+        starterCodePython: { type: [string, "null"] }
+        referenceSolution: { type: [string, "null"], description: "Private — never returned to students" }
+        referenceLanguage: { type: [string, "null"], enum: [CPP, PYTHON, null] }
+        teacherNotes: { type: [string, "null"], description: "Private — never returned to students" }
+        solutionNotes: { type: [string, "null"], description: "Shown to students only if the assessment reveals solutions" }
+        tests: { type: array, items: { $ref: '#/components/schemas/TestCaseInput' } }
+        source: { enum: [MANUAL, AI] }
+    ProblemPatch: { allOf: [{ $ref: '#/components/schemas/ProblemInput' }], description: "Any subset; omitted fields keep their values; sending tests replaces all tests." }
+    DuplicateProblem: { type: object, properties: { asVariant: { type: boolean }, label: { type: string } } }
+    AssessmentInput:
+      type: object
+      required: [title, language]
+      properties:
+        title: { type: string }
+        description: { type: string }
+        subject: { type: string }
+        language: { enum: [CPP, PYTHON] }
+        topics: { type: array, items: { type: string } }
+        difficulty: { enum: [EASY, MEDIUM, HARD] }
+        educationLevel: { type: [string, "null"] }
+        durationMinutes: { type: integer, minimum: 0, maximum: 600, description: "0 = untimed (practice only)" }
+        attemptsPerProblem: { type: [integer, "null"], enum: [1, 2, 3, 5, 10, null], description: "null = unlimited" }
+        randomizeOrder: { type: boolean }
+        useVariants: { type: boolean }
+        leaderboard: { enum: [HIDDEN, DURING, AFTER], default: HIDDEN }
+        revealSolutions: { type: boolean, default: false }
+        autoSubmitOnExpiry: { type: boolean, default: true }
+        security: { type: object, properties: { fullscreen: { type: boolean }, trackFocus: { type: boolean }, flagThreshold: { type: integer } } }
+        scoring: { type: object, properties: { mode: { enum: [ATTEMPT_DECAY, FIXED, PARTIAL] }, decayStep: { type: number }, minPoints: { type: number } } }
+        classId: { type: [string, "null"] }
+        availableFrom: { type: [string, "null"], format: date-time }
+        availableUntil: { type: [string, "null"], format: date-time }
+        mode: { enum: [EXAM, PRACTICE] }
+        isTemplate: { type: boolean }
+        requireRegistered: { type: boolean }
+        problems:
+          type: array
+          items: { type: object, required: [problemId, position], properties: { problemId: { type: string }, position: { type: integer }, points: { type: integer } } }
+    AssessmentPatch: { allOf: [{ $ref: '#/components/schemas/AssessmentInput' }], description: "Any subset; omitted fields keep their values." }
+    DuplicateAssessment: { type: object, properties: { asTemplate: { type: boolean }, title: { type: string } } }
+    RoomCreate: { type: object, required: [assessmentId], properties: { assessmentId: { type: string }, scheduledStartAt: { type: [string, "null"], format: date-time } } }
+    JoinRequest:
+      type: object
+      required: [displayName]
+      properties:
+        displayName: { type: string, minLength: 2, maxLength: 60 }
+        rejoinCode: { type: string, description: "Code shown once at first join; reconnects the same participant" }
+    DraftInput: { type: object, required: [assessmentProblemId, code], properties: { assessmentProblemId: { type: string }, code: { type: string, maxLength: 65536 } } }
+    ViolationInput:
+      type: object
+      required: [type]
+      properties:
+        type: { enum: [TAB_HIDDEN, WINDOW_BLUR, FULLSCREEN_EXIT, FULLSCREEN_DECLINED, PASTE_LARGE] }
+        durationMs: { type: integer }
+        clientTimestamp: { type: string, format: date-time, description: "Informational only; the server timestamp is authoritative" }
+    RunRequest:
+      type: object
+      required: [assessmentProblemId, language, source]
+      properties: { assessmentProblemId: { type: string }, language: { enum: [CPP, PYTHON] }, source: { type: string }, stdin: { type: string } }
+    SubmitRequest:
+      type: object
+      required: [assessmentProblemId, language, source, idempotencyKey]
+      properties:
+        assessmentProblemId: { type: string }
+        language: { enum: [CPP, PYTHON] }
+        source: { type: string, maxLength: 65536 }
+        idempotencyKey: { type: string, minLength: 8, maxLength: 64, description: "Client-generated; a retry with the same key returns the original submission" }
+    AiGenerate:
+      type: object
+      required: [language, topic, difficulty]
+      properties:
+        language: { enum: [CPP, PYTHON] }
+        topic: { type: string }
+        difficulty: { enum: [EASY, MEDIUM, HARD] }
+        educationLevel: { type: string }
+        count: { type: integer, minimum: 1, maximum: 3 }
+        problemType: { type: string }
+        statementLanguage: { enum: [ru, kk] }
+        extraInstructions: { type: string }

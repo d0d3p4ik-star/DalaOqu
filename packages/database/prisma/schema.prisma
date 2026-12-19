@@ -1,0 +1,768 @@
+// DalaOqu — PostgreSQL schema (Prisma).
+// Tenant model: every school-owned record carries schoolId. Private problem data
+// (reference solutions, teacher notes) lives in ProblemPrivate; hidden tests are
+// TestCase rows with isSample = false and are never selected by student queries.
+//
+// Constraints that Prisma cannot express are added in SQL migrations:
+//   * "User_single_super_admin" — partial unique index: at most one SUPER_ADMIN.
+//   * "User_school_required"    — CHECK: non-admin users must belong to a school.
+//   * AdminAuditLog is append-only (trigger rejects UPDATE/DELETE).
+//   * AccessKey activation counter can never exceed maxActivations (CHECK).
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider  = "postgresql"
+  url       = env("DATABASE_URL")
+  directUrl = env("DIRECT_URL")
+}
+
+// ───────────────────────────── Enums ─────────────────────────────
+
+enum Role {
+  SUPER_ADMIN
+  TEACHER
+  STUDENT
+}
+
+enum UserStatus {
+  ACTIVE
+  SUSPENDED
+}
+
+enum SchoolStatus {
+  PENDING
+  ACTIVE
+  SUSPENDED
+  EXPIRED
+}
+
+enum LicenseType {
+  TRIAL
+  BASIC
+  STANDARD
+  ENTERPRISE
+}
+
+enum LicenseStatus {
+  ACTIVE
+  EXPIRED
+  REVOKED
+}
+
+enum AccessKeyType {
+  SCHOOL_ACCESS
+  TEACHER_INVITATION
+}
+
+enum AccessKeyStatus {
+  ACTIVE
+  REVOKED
+  EXHAUSTED
+}
+
+enum Language {
+  CPP
+  PYTHON
+}
+
+enum Difficulty {
+  EASY
+  MEDIUM
+  HARD
+}
+
+enum ProblemStatus {
+  DRAFT
+  PUBLISHED
+  ARCHIVED
+}
+
+enum ProblemSource {
+  MANUAL
+  AI
+}
+
+enum AssessmentStatus {
+  DRAFT
+  PUBLISHED
+  ARCHIVED
+}
+
+enum AssessmentMode {
+  EXAM
+  PRACTICE
+}
+
+enum LeaderboardVisibility {
+  HIDDEN
+  DURING
+  AFTER
+}
+
+enum RoomStatus {
+  WAITING
+  RUNNING
+  PAUSED
+  ENDED
+}
+
+enum ParticipantStatus {
+  ACTIVE
+  LEFT
+  FINISHED
+}
+
+enum Verdict {
+  PENDING
+  ACCEPTED
+  WRONG_ANSWER
+  COMPILATION_ERROR
+  RUNTIME_ERROR
+  TIME_LIMIT_EXCEEDED
+  MEMORY_LIMIT_EXCEEDED
+  OUTPUT_LIMIT_EXCEEDED
+  INTERNAL_ERROR
+}
+
+enum JobKind {
+  RUN
+  SUBMISSION
+  REFERENCE
+}
+
+enum JobStatus {
+  QUEUED
+  DISPATCHED
+  COMPLETED
+  FAILED
+}
+
+enum ViolationType {
+  TAB_HIDDEN
+  WINDOW_BLUR
+  FULLSCREEN_EXIT
+  FULLSCREEN_DECLINED
+  PASTE_LARGE
+}
+
+// ───────────────────────── Identity & access ─────────────────────────
+
+model User {
+  id                 String     @id @default(cuid())
+  email              String     @unique
+  username           String     @unique
+  fullName           String
+  passwordHash       String
+  role               Role
+  status             UserStatus @default(ACTIVE)
+  schoolId           String?
+  school             School?    @relation(fields: [schoolId], references: [id], onDelete: Restrict)
+  mustChangePassword Boolean    @default(false)
+  locale             String     @default("ru")
+  failedLoginCount   Int        @default(0)
+  lockedUntil        DateTime?
+  lastLoginAt        DateTime?
+  mfaEnabled         Boolean    @default(false)
+  mfaSecretEnc       String?
+  mfaPendingSecretEnc String?
+  settings           Json       @default("{}")
+  createdAt          DateTime   @default(now())
+  updatedAt          DateTime   @updatedAt
+
+  sessions            Session[]
+  passwordResets      PasswordResetToken[]
+  createdKeys         AccessKey[]           @relation("KeyCreator")
+  redemptions         AccessKeyRedemption[]
+  classes             Class[]
+  problems            Problem[]
+  assessments         Assessment[]
+  rooms               Room[]
+  studentProfile      Student?              @relation("StudentAccount")
+  createdStudents     Student[]             @relation("StudentCreator")
+  aiRequests          AIRequestLog[]
+  auditEntries        AdminAuditLog[]
+
+  @@index([schoolId, role])
+}
+
+model Session {
+  id         String    @id @default(cuid())
+  tokenHash  String    @unique
+  userId     String
+  user       User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  createdAt  DateTime  @default(now())
+  expiresAt  DateTime
+  lastSeenAt DateTime  @default(now())
+  revokedAt  DateTime?
+  ip         String?
+  userAgent  String?
+
+  @@index([userId])
+}
+
+model PasswordResetToken {
+  id        String    @id @default(cuid())
+  userId    String
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  tokenHash String    @unique
+  expiresAt DateTime
+  usedAt    DateTime?
+  createdAt DateTime  @default(now())
+
+  @@index([userId])
+}
+
+model School {
+  id                        String       @id @default(cuid())
+  name                      String
+  slug                      String       @unique
+  city                      String
+  country                   String
+  contactEmail              String
+  status                    SchoolStatus @default(PENDING)
+  expiresAt                 DateTime?
+  notes                     String?
+  requireRegisteredStudents Boolean      @default(false)
+  createdAt                 DateTime     @default(now())
+  updatedAt                 DateTime     @updatedAt
+
+  users       User[]
+  licenses    License[]
+  accessKeys  AccessKey[]
+  classes     Class[]
+  students    Student[]
+  problems    Problem[]
+  assessments Assessment[]
+}
+
+model License {
+  id            String        @id @default(cuid())
+  schoolId      String
+  school        School        @relation(fields: [schoolId], references: [id], onDelete: Restrict)
+  type          LicenseType
+  status        LicenseStatus @default(ACTIVE)
+  maxTeachers   Int?
+  maxStudents   Int?
+  startsAt      DateTime      @default(now())
+  expiresAt     DateTime?
+  notes         String?
+  createdAt     DateTime      @default(now())
+  updatedAt     DateTime      @updatedAt
+
+  @@index([schoolId, status])
+}
+
+model AccessKey {
+  id             String          @id @default(cuid())
+  type           AccessKeyType
+  schoolId       String
+  school         School          @relation(fields: [schoolId], references: [id], onDelete: Restrict)
+  keyHash        String          @unique
+  keyHint        String
+  createdById    String
+  createdBy      User            @relation("KeyCreator", fields: [createdById], references: [id], onDelete: Restrict)
+  createdAt      DateTime        @default(now())
+  expiresAt      DateTime?
+  maxActivations Int?
+  activations    Int             @default(0)
+  status         AccessKeyStatus @default(ACTIVE)
+  description    String?
+  revokedAt      DateTime?
+
+  redemptions AccessKeyRedemption[]
+
+  @@index([schoolId, type])
+}
+
+model AccessKeyRedemption {
+  id          String    @id @default(cuid())
+  accessKeyId String
+  accessKey   AccessKey @relation(fields: [accessKeyId], references: [id], onDelete: Restrict)
+  userId      String
+  user        User      @relation(fields: [userId], references: [id], onDelete: Restrict)
+  redeemedAt  DateTime  @default(now())
+  ip          String?
+
+  @@unique([accessKeyId, userId])
+}
+
+model AdminAuditLog {
+  id         String   @id @default(cuid())
+  actorId    String?
+  actor      User?    @relation(fields: [actorId], references: [id], onDelete: SetNull)
+  actorLabel String?
+  action     String
+  targetType String?
+  targetId   String?
+  schoolId   String?
+  metadata   Json     @default("{}")
+  ip         String?
+  createdAt  DateTime @default(now())
+
+  @@index([createdAt])
+  @@index([action])
+  @@index([schoolId])
+}
+
+// ───────────────────────────── Education ─────────────────────────────
+
+model Student {
+  id          String   @id @default(cuid())
+  schoolId    String
+  school      School   @relation(fields: [schoolId], references: [id], onDelete: Restrict)
+  fullName    String
+  studentCode String?
+  email       String?
+  userId      String?  @unique
+  user        User?    @relation("StudentAccount", fields: [userId], references: [id], onDelete: SetNull)
+  createdById String
+  createdBy   User     @relation("StudentCreator", fields: [createdById], references: [id], onDelete: Restrict)
+  archived    Boolean  @default(false)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  classes      ClassStudent[]
+  participants RoomParticipant[]
+
+  @@unique([schoolId, studentCode])
+  @@index([schoolId])
+}
+
+model Class {
+  id          String   @id @default(cuid())
+  schoolId    String
+  school      School   @relation(fields: [schoolId], references: [id], onDelete: Restrict)
+  teacherId   String
+  teacher     User     @relation(fields: [teacherId], references: [id], onDelete: Restrict)
+  name        String
+  gradeLevel  String?
+  description String?
+  archived    Boolean  @default(false)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  students    ClassStudent[]
+  assessments Assessment[]
+
+  @@unique([teacherId, name])
+  @@index([schoolId])
+}
+
+model ClassStudent {
+  classId   String
+  class     Class    @relation(fields: [classId], references: [id], onDelete: Cascade)
+  studentId String
+  student   Student  @relation(fields: [studentId], references: [id], onDelete: Cascade)
+  addedAt   DateTime @default(now())
+
+  @@id([classId, studentId])
+  @@index([studentId])
+}
+
+model Problem {
+  id                String        @id @default(cuid())
+  schoolId          String
+  school            School        @relation(fields: [schoolId], references: [id], onDelete: Restrict)
+  authorId          String
+  author            User          @relation(fields: [authorId], references: [id], onDelete: Restrict)
+  title             String
+  statement         String
+  inputFormat       String        @default("")
+  outputFormat      String        @default("")
+  constraints       String        @default("")
+  difficulty        Difficulty    @default(EASY)
+  // null = the problem may be solved in any supported language
+  language          Language?
+  topic             String        @default("")
+  tags              String[]      @default([])
+  educationLevel    String?
+  timeLimitMs       Int           @default(2000)
+  memoryLimitMb     Int           @default(256)
+  points            Int           @default(3)
+  starterCodeCpp    String?
+  starterCodePython String?
+  status            ProblemStatus @default(DRAFT)
+  source            ProblemSource @default(MANUAL)
+  validatedAt       DateTime?
+  validationReport  Json?
+  deletedAt         DateTime?
+  createdAt         DateTime      @default(now())
+  updatedAt         DateTime      @updatedAt
+
+  private            ProblemPrivate?
+  testCases          TestCase[]
+  assessmentProblems AssessmentProblem[]
+  variants           ProblemVariant[]    @relation("BaseProblem")
+  variantOf          ProblemVariant?     @relation("VariantProblem")
+
+  @@index([schoolId, status])
+  @@index([authorId])
+}
+
+// Private, teacher-only data. Never joined into student-facing queries.
+model ProblemPrivate {
+  problemId         String    @id
+  problem           Problem   @relation(fields: [problemId], references: [id], onDelete: Cascade)
+  referenceSolution String?
+  referenceLanguage Language?
+  teacherNotes      String?
+  solutionNotes     String?
+}
+
+model ProblemVariant {
+  id               String   @id @default(cuid())
+  baseProblemId    String
+  baseProblem      Problem  @relation("BaseProblem", fields: [baseProblemId], references: [id], onDelete: Cascade)
+  variantProblemId String   @unique
+  variantProblem   Problem  @relation("VariantProblem", fields: [variantProblemId], references: [id], onDelete: Cascade)
+  label            String
+  createdAt        DateTime @default(now())
+
+  @@index([baseProblemId])
+}
+
+model TestCase {
+  id             String   @id @default(cuid())
+  problemId      String
+  problem        Problem  @relation(fields: [problemId], references: [id], onDelete: Cascade)
+  order          Int
+  input          String
+  expectedOutput String
+  isSample       Boolean  @default(false)
+  weight         Int      @default(1)
+  createdAt      DateTime @default(now())
+
+  @@index([problemId, order])
+}
+
+model Assessment {
+  id                 String                @id @default(cuid())
+  schoolId           String
+  school             School                @relation(fields: [schoolId], references: [id], onDelete: Restrict)
+  teacherId          String
+  teacher            User                  @relation(fields: [teacherId], references: [id], onDelete: Restrict)
+  title              String
+  description        String                @default("")
+  subject            String                @default("Informatics")
+  language           Language
+  topics             String[]              @default([])
+  difficulty         Difficulty            @default(EASY)
+  educationLevel     String?
+  durationMinutes    Int                   @default(40)
+  maxScore           Int                   @default(0)
+  // null = unlimited attempts
+  attemptsPerProblem Int?                  @default(3)
+  randomizeOrder     Boolean               @default(false)
+  useVariants        Boolean               @default(false)
+  leaderboard        LeaderboardVisibility @default(HIDDEN)
+  revealSolutions    Boolean               @default(false)
+  autoSubmitOnExpiry Boolean               @default(true)
+  security           Json                  @default("{}")
+  scoring            Json                  @default("{}")
+  classId            String?
+  class              Class?                @relation(fields: [classId], references: [id], onDelete: SetNull)
+  availableFrom      DateTime?
+  availableUntil     DateTime?
+  mode               AssessmentMode        @default(EXAM)
+  status             AssessmentStatus      @default(DRAFT)
+  isTemplate         Boolean               @default(false)
+  requireRegistered  Boolean               @default(false)
+  publishedAt        DateTime?
+  deletedAt          DateTime?
+  createdAt          DateTime              @default(now())
+  updatedAt          DateTime              @updatedAt
+
+  problems    AssessmentProblem[]
+  rooms       Room[]
+  submissions Submission[]
+  results     AssessmentResult[]
+
+  @@index([schoolId, teacherId])
+  @@index([teacherId, status])
+}
+
+model AssessmentProblem {
+  id           String     @id @default(cuid())
+  assessmentId String
+  assessment   Assessment @relation(fields: [assessmentId], references: [id], onDelete: Cascade)
+  problemId    String
+  problem      Problem    @relation(fields: [problemId], references: [id], onDelete: Restrict)
+  // Problems sharing a position are variants of the same slot.
+  position     Int
+  points       Int        @default(3)
+
+  states      ParticipantProblemState[]
+  submissions Submission[]
+  drafts      CodeDraft[]
+
+  @@unique([assessmentId, problemId])
+  @@index([assessmentId, position])
+}
+
+// ───────────────────────────── Examination ─────────────────────────────
+
+model Room {
+  id               String     @id @default(cuid())
+  assessmentId     String
+  assessment       Assessment @relation(fields: [assessmentId], references: [id], onDelete: Restrict)
+  code             String     @unique
+  status           RoomStatus @default(WAITING)
+  createdById      String
+  createdBy        User       @relation(fields: [createdById], references: [id], onDelete: Restrict)
+  scheduledStartAt DateTime?
+  participantSeq   Int        @default(0)
+  finalizedAt      DateTime?
+  createdAt        DateTime   @default(now())
+  updatedAt        DateTime   @updatedAt
+
+  timer        RoomTimerState?
+  participants RoomParticipant[]
+  submissions  Submission[]
+  violations   ViolationLog[]
+  results      AssessmentResult[]
+
+  @@index([assessmentId])
+  @@index([status])
+}
+
+model RoomTimerState {
+  roomId              String     @id
+  room                Room       @relation(fields: [roomId], references: [id], onDelete: Cascade)
+  status              RoomStatus @default(WAITING)
+  durationSec         Int
+  startedAt           DateTime?
+  endsAt              DateTime?
+  pausedAt            DateTime?
+  remainingAtPauseSec Int?
+  totalPausedSec      Int        @default(0)
+  endedAt             DateTime?
+  version             Int        @default(0)
+  updatedAt           DateTime   @updatedAt
+}
+
+model RoomParticipant {
+  id               String            @id @default(cuid())
+  roomId           String
+  room             Room              @relation(fields: [roomId], references: [id], onDelete: Cascade)
+  number           Int
+  displayName      String
+  tokenHash        String            @unique
+  rejoinCodeHash   String
+  studentId        String?
+  student          Student?          @relation(fields: [studentId], references: [id], onDelete: SetNull)
+  status           ParticipantStatus @default(ACTIVE)
+  problemOrder     Json              @default("[]")
+  currentProblemId String?
+  violationCount   Int               @default(0)
+  flagged          Boolean           @default(false)
+  joinedAt         DateTime          @default(now())
+  lastSeenAt       DateTime          @default(now())
+  finishedAt       DateTime?
+
+  states      ParticipantProblemState[]
+  submissions Submission[]
+  drafts      CodeDraft[]
+  violations  ViolationLog[]
+  result      AssessmentResult?
+
+  @@unique([roomId, number])
+  @@index([roomId])
+  @@index([studentId])
+}
+
+model ParticipantProblemState {
+  id                  String            @id @default(cuid())
+  participantId       String
+  participant         RoomParticipant   @relation(fields: [participantId], references: [id], onDelete: Cascade)
+  assessmentProblemId String
+  assessmentProblem   AssessmentProblem @relation(fields: [assessmentProblemId], references: [id], onDelete: Cascade)
+  attemptsUsed        Int               @default(0)
+  solved              Boolean           @default(false)
+  solvedAt            DateTime?
+  points              Float             @default(0)
+  lastVerdict         Verdict?
+  pendingSubmissionId String?
+  updatedAt           DateTime          @updatedAt
+
+  @@unique([participantId, assessmentProblemId])
+}
+
+model CodeDraft {
+  participantId       String
+  participant         RoomParticipant   @relation(fields: [participantId], references: [id], onDelete: Cascade)
+  assessmentProblemId String
+  assessmentProblem   AssessmentProblem @relation(fields: [assessmentProblemId], references: [id], onDelete: Cascade)
+  language            Language
+  code                String
+  updatedAt           DateTime          @updatedAt
+
+  @@id([participantId, assessmentProblemId])
+}
+
+model Submission {
+  id                  String            @id @default(cuid())
+  roomId              String
+  room                Room              @relation(fields: [roomId], references: [id], onDelete: Restrict)
+  assessmentId        String
+  assessment          Assessment        @relation(fields: [assessmentId], references: [id], onDelete: Restrict)
+  participantId       String
+  participant         RoomParticipant   @relation(fields: [participantId], references: [id], onDelete: Restrict)
+  assessmentProblemId String
+  assessmentProblem   AssessmentProblem @relation(fields: [assessmentProblemId], references: [id], onDelete: Restrict)
+  problemId           String
+  language            Language
+  sourceCode          String
+  attemptNumber       Int
+  verdict             Verdict           @default(PENDING)
+  points              Float             @default(0)
+  timeMs              Int?
+  memoryKb            Int?
+  testsPassed         Int               @default(0)
+  testsTotal          Int               @default(0)
+  compileOutput       String?
+  runtimeError        String?
+  idempotencyKey      String?
+  isAuto              Boolean           @default(false)
+  attemptRefunded     Boolean           @default(false)
+  createdAt           DateTime          @default(now())
+  judgedAt            DateTime?
+
+  results SubmissionResult[]
+  job     JudgeJob?
+
+  @@unique([participantId, idempotencyKey])
+  @@index([assessmentId, createdAt])
+  @@index([roomId, createdAt])
+  @@index([participantId, assessmentProblemId])
+  @@index([verdict])
+}
+
+model SubmissionResult {
+  id           String     @id @default(cuid())
+  submissionId String
+  submission   Submission @relation(fields: [submissionId], references: [id], onDelete: Cascade)
+  testCaseId   String?
+  order        Int
+  isSample     Boolean    @default(false)
+  verdict      Verdict
+  timeMs       Int?
+  memoryKb     Int?
+
+  @@index([submissionId])
+}
+
+model JudgeJob {
+  id                 String     @id @default(cuid())
+  kind               JobKind
+  submissionId       String?    @unique
+  submission         Submission? @relation(fields: [submissionId], references: [id], onDelete: Cascade)
+  problemId          String?
+  ownerUserId        String?
+  ownerParticipantId String?
+  language           Language
+  sourceCode         String
+  stdin              String?
+  timeLimitMs        Int
+  memoryLimitMb      Int
+  status             JobStatus  @default(QUEUED)
+  workerJobId        String?
+  dispatchAttempts   Int        @default(0)
+  nextAttemptAt      DateTime   @default(now())
+  lastError          String?
+  result             Json?
+  createdAt          DateTime   @default(now())
+  updatedAt          DateTime   @updatedAt
+  completedAt        DateTime?
+
+  @@index([status, nextAttemptAt])
+  @@index([ownerParticipantId])
+  @@index([ownerUserId])
+}
+
+model AssessmentResult {
+  id            String          @id @default(cuid())
+  assessmentId  String
+  assessment    Assessment      @relation(fields: [assessmentId], references: [id], onDelete: Restrict)
+  roomId        String
+  room          Room            @relation(fields: [roomId], references: [id], onDelete: Restrict)
+  participantId String          @unique
+  participant   RoomParticipant @relation(fields: [participantId], references: [id], onDelete: Restrict)
+  totalPoints   Float
+  maxPoints     Float
+  solvedCount   Int
+  problemCount  Int
+  submissions   Int
+  timeSpentSec  Int
+  completed     Boolean         @default(true)
+  isPractice    Boolean         @default(false)
+  createdAt     DateTime        @default(now())
+
+  @@index([assessmentId])
+}
+
+model ViolationLog {
+  id              String          @id @default(cuid())
+  participantId   String
+  participant     RoomParticipant @relation(fields: [participantId], references: [id], onDelete: Cascade)
+  roomId          String
+  room            Room            @relation(fields: [roomId], references: [id], onDelete: Cascade)
+  type            ViolationType
+  level           Int
+  durationMs      Int?
+  clientTimestamp DateTime?
+  metadata        Json            @default("{}")
+  createdAt       DateTime        @default(now())
+
+  @@index([roomId, createdAt])
+  @@index([participantId])
+}
+
+// ───────────────────────────── Platform ─────────────────────────────
+
+model ActivityLog {
+  id         String   @id @default(cuid())
+  schoolId   String?
+  userId     String?
+  type       String
+  entityType String?
+  entityId   String?
+  metadata   Json     @default("{}")
+  createdAt  DateTime @default(now())
+
+  @@index([schoolId, createdAt])
+  @@index([userId, createdAt])
+  @@index([entityType, entityId])
+}
+
+model PlatformSetting {
+  key         String   @id
+  value       Json
+  updatedById String?
+  updatedAt   DateTime @updatedAt
+}
+
+model AIRequestLog {
+  id        String   @id @default(cuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  schoolId  String?
+  kind      String
+  params    Json     @default("{}")
+  success   Boolean
+  errorCode String?
+  createdAt DateTime @default(now())
+
+  @@index([userId, createdAt])
+}
+
+model RateLimitBucket {
+  key         String   @id
+  count       Int
+  windowStart DateTime
+  expiresAt   DateTime
+
+  @@index([expiresAt])
+}
