@@ -30,6 +30,9 @@ RUN apt-get update \
     done
 WORKDIR /app
 COPY --from=build /out/server.js /app/server.js
+# Safety net for hosts that run `npm start` instead of the image CMD
+# (e.g. a PaaS Start Command auto-filled for Node repositories).
+RUN printf '%s\n' '{"name":"dalaoqu-judge-worker","private":true,"scripts":{"start":"node /app/server.js"}}' > /app/package.json
 # PORT is set by PaaS hosts; 4100 is the default for docker compose.
 ENV NODE_ENV=production \
     PORT=4100 \

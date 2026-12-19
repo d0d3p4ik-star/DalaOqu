@@ -1,0 +1,59 @@
+name: judge-worker container
+
+on:
+  push:
+    paths:
+      - "apps/judge-worker/**"
+      - "packages/shared/**"
+      - "scripts/judge-container-smoke.mjs"
+      - ".github/workflows/judge-worker.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  container:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Build image (context = repository root)
+        run: docker build -f apps/judge-worker/Dockerfile -t dalaoqu-judge .
+
+      - name: Generate a throwaway secret
+        run: echo "JUDGE_WORKER_SECRET=$(openssl rand -hex 32)" >> "$GITHUB_ENV"
+
+      # 1) like a PaaS that uses the image CMD and injects PORT
+      - name: Run with image CMD and PORT=3000
+        run: |
+          docker run -d --name cmd -p 3000:3000 -e PORT=3000 -e JUDGE_WORKER_SECRET dalaoqu-judge
+          sleep 4; docker logs cmd
+          node scripts/judge-container-smoke.mjs http://127.0.0.1:3000
+          ! docker logs cmd 2>&1 | grep -q "non-root user"
+
+      # 2) like a PaaS whose Start Command is `npm start`
+      - name: Run with `npm start` override
+        run: |
+          docker run -d --name npm -p 3001:3001 -e PORT=3001 -e JUDGE_WORKER_SECRET dalaoqu-judge npm start
+          sleep 4; docker logs npm
+          node scripts/judge-container-smoke.mjs http://127.0.0.1:3001
+
+      # 3) hardened settings from docker-compose.yml
+      - name: Run hardened (read-only, capabilities dropped)
+        run: |
+          docker run -d --name hard -p 3002:3002 -e PORT=3002 -e JUDGE_WORKER_SECRET \
+            --read-only --tmpfs /tmp:rw,exec,nosuid,nodev,size=512m,mode=1777 \
+            --cap-drop ALL --cap-add CHOWN --cap-add DAC_OVERRIDE --cap-add FOWNER --cap-add SETUID --cap-add SETGID --cap-add KILL \
+            --security-opt no-new-privileges:true --pids-limit 512 --memory 2g \
+            dalaoqu-judge
+          sleep 4; docker logs hard
+          node scripts/judge-container-smoke.mjs http://127.0.0.1:3002
+
+      - name: Logs on failure
+        if: failure()
+        run: for c in cmd npm hard; do echo "== $c"; docker logs $c 2>&1 | tail -40 || true; done

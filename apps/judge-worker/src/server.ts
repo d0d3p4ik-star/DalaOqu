@@ -97,7 +97,8 @@ const server = http.createServer(async (req, res) => {
 });
 
 server.requestTimeout = 30_000;
-server.listen(config.port, () => {
+// 0.0.0.0: PaaS routers (EthioDeploy, etc.) reach the container over IPv4
+server.listen(config.port, "0.0.0.0", () => {
   console.log(
     `[worker] DalaOqu Judge Worker ${config.version} on :${config.port} — sandbox=${config.unsafeLocal ? "UNSAFE-LOCAL (development only)" : "container"} concurrency=${config.concurrency}`,
   );
