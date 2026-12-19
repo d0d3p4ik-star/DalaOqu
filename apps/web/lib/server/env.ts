@@ -15,7 +15,11 @@ export const env = {
   },
   /** Public base URL. On Vercel without an explicit value, the deployment's own URL is used. */
   get appUrl() {
-    const vercelHost = process.env.VERCEL_BRANCH_URL || process.env.VERCEL_URL;
+    // production: the stable public domain; previews: the branch / deployment URL
+    const vercelHost =
+      (process.env.VERCEL_ENV === "production" && process.env.VERCEL_PROJECT_PRODUCTION_URL) ||
+      process.env.VERCEL_BRANCH_URL ||
+      process.env.VERCEL_URL;
     const v = process.env.NEXT_PUBLIC_APP_URL || (vercelHost ? `https://${vercelHost}` : "http://localhost:3000");
     return v.replace(/\/$/, "");
   },
