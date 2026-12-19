@@ -1,0 +1,9 @@
+# HTTPS in front of the Judge Worker (free certificate from Let's Encrypt).
+# Replace the host name: <IP with dashes>.sslip.io, e.g. 141-147-10-20.sslip.io,
+# or your own (sub)domain pointing to the server.
+JUDGE_HOST_NAME {
+	request_body {
+		max_size 25MB
+	}
+	reverse_proxy 127.0.0.1:4100
+}

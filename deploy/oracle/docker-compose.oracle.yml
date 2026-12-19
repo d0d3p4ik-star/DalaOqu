@@ -1,0 +1,20 @@
+# Override for a single Oracle Cloud (or any Linux) host running only the Judge Worker.
+#
+#   docker compose -f docker-compose.yml -f deploy/oracle/docker-compose.oracle.yml up -d --build judge-worker
+#
+# Puts the worker on its own bridge with a fixed interface name (dq-judge) so the
+# host firewall (deploy/oracle/judge-firewall.sh) can block every NEW outbound
+# connection from judged programs, while replies to incoming API requests still work.
+services:
+  judge-worker:
+    networks: [judge]
+    environment:
+      # Ampere A1 Always Free: up to 4 OCPU. Keep concurrency below the core count.
+      JUDGE_CONCURRENCY: ${JUDGE_CONCURRENCY:-3}
+    cpus: 3
+
+networks:
+  judge:
+    driver: bridge
+    driver_opts:
+      com.docker.network.bridge.name: dq-judge
