@@ -11,3 +11,4 @@ coverage
 apps/web/next-env.d.ts
 .vercel
 tsconfig.tsbuildinfo
+.env*

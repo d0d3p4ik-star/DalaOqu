@@ -13,15 +13,18 @@ export const env = {
     if (v.length < 32) throw new Error("SESSION_SECRET must be at least 32 characters");
     return v;
   },
+  /** Public base URL. On Vercel without an explicit value, the deployment's own URL is used. */
   get appUrl() {
-    return (process.env.NEXT_PUBLIC_APP_URL ?? "http://localhost:3000").replace(/\/$/, "");
+    const vercelHost = process.env.VERCEL_BRANCH_URL || process.env.VERCEL_URL;
+    const v = process.env.NEXT_PUBLIC_APP_URL || (vercelHost ? `https://${vercelHost}` : "http://localhost:3000");
+    return v.replace(/\/$/, "");
   },
   get isProd() {
     return process.env.NODE_ENV === "production";
   },
   /** Secure cookies everywhere except plain-http local development. */
   get secureCookies() {
-    return (process.env.NEXT_PUBLIC_APP_URL ?? "").startsWith("https://");
+    return process.env.VERCEL === "1" || (process.env.NEXT_PUBLIC_APP_URL ?? "").startsWith("https://");
   },
   get geminiKey() {
     return process.env.GEMINI_API_KEY || null;
