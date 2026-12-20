@@ -1,3 +1,6 @@
+// Gemini calls (with one retry) can take up to ~4 minutes.
+export const maxDuration = 300;
+
 import { readBody, route } from "@/lib/server/api";
 import { requireTeacher } from "@/lib/server/rbac";
 import { rateLimit } from "@/lib/server/rate-limit";

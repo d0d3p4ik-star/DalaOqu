@@ -85,42 +85,55 @@ export async function generateProblems(user: { id: string; schoolId: string | nu
   if (quota.remaining <= 0) throw new ApiError(429, "RATE_LIMITED", "Daily AI generation limit reached");
 
   const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(env.geminiModel)}:generateContent`;
-  const ctrl = new AbortController();
-  const timer = setTimeout(() => ctrl.abort(), 90_000);
-  let text: string;
-  try {
-    const res = await fetch(url, {
-      method: "POST",
-      headers: { "content-type": "application/json", "x-goog-api-key": env.geminiKey! },
-      body: JSON.stringify({
-        contents: [{ role: "user", parts: [{ text: prompt(p) }] }],
-        generationConfig: { responseMimeType: "application/json", temperature: 0.8, maxOutputTokens: 16384 },
-      }),
-      signal: ctrl.signal,
-    });
-    if (!res.ok) {
-      // provider error details are logged as a status code only, never returned to clients
-      await logRequest(user.id, user.schoolId, p, false, `HTTP_${res.status}`);
-      throw new ApiError(503, "AI_UNAVAILABLE", "AI provider is unavailable");
-    }
-    const json = (await res.json()) as { candidates?: { content?: { parts?: { text?: string }[] } }[] };
-    text = json.candidates?.[0]?.content?.parts?.map((x) => x.text ?? "").join("") ?? "";
-  } catch (e) {
-    if (e instanceof ApiError) throw e;
-    await logRequest(user.id, user.schoolId, p, false, (e as Error).name === "AbortError" ? "TIMEOUT" : "NETWORK");
-    throw new ApiError(503, "AI_UNAVAILABLE", "AI provider is unavailable");
-  } finally {
-    clearTimeout(timer);
-  }
 
-  let parsed: z.infer<typeof generatedBatchSchema>;
-  try {
-    const cleaned = text.trim().replace(/^```(?:json)?\s*/i, "").replace(/```\s*$/, "");
-    parsed = generatedBatchSchema.parse(JSON.parse(cleaned));
-  } catch {
-    await logRequest(user.id, user.schoolId, p, false, "INVALID_OUTPUT");
-    throw new ApiError(422, "AI_INVALID_OUTPUT", "The AI response did not match the expected format; try again");
+  /** One provider call. Returns parsed problems, or an error code (transient ones are retried). */
+  const attempt = async (): Promise<{ problems: z.infer<typeof generatedBatchSchema>["problems"] } | { error: string; transient: boolean }> => {
+    const ctrl = new AbortController();
+    const timer = setTimeout(() => ctrl.abort(), 110_000);
+    let text: string;
+    try {
+      const res = await fetch(url, {
+        method: "POST",
+        headers: { "content-type": "application/json", "x-goog-api-key": env.geminiKey! },
+        body: JSON.stringify({
+          contents: [{ role: "user", parts: [{ text: prompt(p) }] }],
+          generationConfig: { responseMimeType: "application/json", temperature: 0.8, maxOutputTokens: 16384 },
+        }),
+        signal: ctrl.signal,
+      });
+      // provider error details are logged as a status code only, never returned to clients
+      if (!res.ok) return { error: `HTTP_${res.status}`, transient: res.status >= 500 };
+      const json = (await res.json()) as { candidates?: { content?: { parts?: { text?: string }[] } }[] };
+      text = json.candidates?.[0]?.content?.parts?.map((x) => x.text ?? "").join("") ?? "";
+    } catch (e) {
+      return { error: (e as Error).name === "AbortError" ? "TIMEOUT" : "NETWORK", transient: true };
+    } finally {
+      clearTimeout(timer);
+    }
+    try {
+      const cleaned = text.trim().replace(/^```(?:json)?\s*/i, "").replace(/```\s*$/, "");
+      return { problems: generatedBatchSchema.parse(JSON.parse(cleaned)).problems };
+    } catch {
+      return { error: "INVALID_OUTPUT", transient: true };
+    }
+  };
+
+  // Gemini sometimes answers 503, times out or returns malformed JSON; one automatic retry
+  // keeps the teacher from having to press "Generate" again (stays within the function time limit).
+  let result = await attempt();
+  if ("error" in result) {
+    await logRequest(user.id, user.schoolId, p, false, result.error);
+    if (result.transient) {
+      await new Promise((r) => setTimeout(r, 2000));
+      result = await attempt();
+      if ("error" in result) await logRequest(user.id, user.schoolId, p, false, result.error);
+    }
   }
+  if ("error" in result) {
+    if (result.error === "INVALID_OUTPUT") throw new ApiError(422, "AI_INVALID_OUTPUT", "The AI response did not match the expected format; try again");
+    throw new ApiError(503, "AI_UNAVAILABLE", "AI provider is unavailable");
+  }
+  const parsed = result;
   await logRequest(user.id, user.schoolId, p, true);
   const nl = (s: string) => (s.endsWith("\n") ? s : `${s}\n`);
   return parsed.problems.map((x) => ({

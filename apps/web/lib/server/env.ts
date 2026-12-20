@@ -34,7 +34,7 @@ export const env = {
     return process.env.GEMINI_API_KEY || null;
   },
   get geminiModel() {
-    return process.env.GEMINI_MODEL || "gemini-3.8-flash";
+    return process.env.GEMINI_MODEL || "gemini-3.6-flash";
   },
   get judgeUrl() {
     return process.env.JUDGE_WORKER_URL ? process.env.JUDGE_WORKER_URL.replace(/\/$/, "") : null;
