@@ -1,4 +1,4 @@
-export const LOCALES = ["ru", "kk"] as const;
+export const LOCALES = ["ru", "kk", "en"] as const;
 export type Locale = (typeof LOCALES)[number];
 export const DEFAULT_LOCALE: Locale = "ru";
 export const LOCALE_COOKIE = "dq_lang";

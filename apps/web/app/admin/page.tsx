@@ -32,7 +32,7 @@ export default function AdminOverview() {
     d.setHours(0, 0, 0, 0);
     d.setDate(d.getDate() - i);
     const hit = data.submissionsByDay.find((r) => new Date(r.day).toDateString() === d.toDateString());
-    days.push({ label: d.toLocaleDateString(locale === "kk" ? "kk-KZ" : "ru-RU", { day: "2-digit" }), value: hit?.count ?? 0 });
+    days.push({ label: d.toLocaleDateString(locale === "kk" ? "kk-KZ" : locale === "en" ? "en-GB" : "ru-RU", { day: "2-digit" }), value: hit?.count ?? 0 });
   }
 
   return (

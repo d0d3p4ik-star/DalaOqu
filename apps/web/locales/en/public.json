@@ -1,0 +1,442 @@
+{
+  "public": {
+    "nav": {
+      "label": "Main navigation",
+      "features": "Features",
+      "howItWorks": "How it works",
+      "about": "About DalaOqu",
+      "join": "Join an exam",
+      "login": "Sign in",
+      "dashboard": "Open dashboard"
+    },
+    "footer": {
+      "tagline": "A platform for programming exams: auto-graded problems, exam rooms and analytics for schools.",
+      "product": "Product",
+      "legal": "Legal",
+      "privacy": "Privacy policy",
+      "terms": "Terms of use",
+      "teacherSignup": "Teacher sign-up"
+    },
+    "hero": {
+      "eyebrow": "C++ and Python · automatic code judging",
+      "title": "Programming exams, taken to the next level.",
+      "text": "Create programming exams, check code automatically and track student progress — all on one professional platform.",
+      "cta": "Get started",
+      "explore": "Explore the platform",
+      "studentHint": "Student with a room code?",
+      "studentLink": "Join an exam"
+    },
+    "preview": {
+      "examTitle": "Quiz · Grade 9A",
+      "problemTitle": "Maximum in an array",
+      "problemText": "You are given an array of n integers. Find the maximum element and the number of times it occurs.",
+      "caption": "The student exam interface. Demo data shown.",
+      "last": "Latest"
+    },
+    "features": {
+      "eyebrow": "Features",
+      "title": "Everything for a programming exam — in one place",
+      "text": "From the problem bank to the final report: no paper sheets, no manual re-checking, no emailing files around.",
+      "items": {
+        "problems": {
+          "title": "Problem bank with hidden tests",
+          "text": "Statement, examples, hidden tests and a reference solution. A problem is published only after the teacher has verified it."
+        },
+        "rooms": {
+          "title": "Rooms with a unique code",
+          "text": "Students join with a code or QR code, wait for the start and reconnect without losing their work."
+        },
+        "timer": {
+          "title": "Server-side timer",
+          "text": "The teacher controls start, pause and finish; time is the same for everyone and does not depend on the student's clock."
+        },
+        "judge": {
+          "title": "Automatic judging",
+          "text": "C++ and Python are checked automatically in a secure code execution environment, with the time and memory limits set in the problem."
+        },
+        "monitor": {
+          "title": "Submission monitoring",
+          "text": "A real-time feed of verdicts: who solved what, how many attempts, where the compilation errors are."
+        },
+        "analytics": {
+          "title": "Results and analytics",
+          "text": "Rankings, problem difficulty, common mistakes, topics to review and CSV export."
+        }
+      }
+    },
+    "how": {
+      "eyebrow": "How an exam works",
+      "title": "Five steps from problem to result",
+      "steps": {
+        "create": {
+          "title": "The teacher prepares problems",
+          "text": "Manually or with AI — with tests and a reference solution."
+        },
+        "publish": {
+          "title": "Builds an assessment",
+          "text": "Duration, attempts, points, integrity rules."
+        },
+        "join": {
+          "title": "Students join",
+          "text": "A room code and a name — no unnecessary sign-ups."
+        },
+        "solve": {
+          "title": "They solve in the browser",
+          "text": "Code editor, runs on their own input, submission for judging."
+        },
+        "results": {
+          "title": "They get their results",
+          "text": "Points are calculated by the server; the teacher sees the full picture."
+        }
+      }
+    },
+    "languages": {
+      "eyebrow": "Languages",
+      "title": "C++ and Python",
+      "text": "Students write code in a built-in browser-based programming environment with syntax highlighting. Solutions are checked by the automated judging system.",
+      "starter": "starter template"
+    },
+    "teacherFlow": {
+      "eyebrow": "For teachers",
+      "title": "Preparation, delivery and review — without the routine",
+      "items": {
+        "bank": {
+          "title": "School problem bank",
+          "text": "Your own problems and colleagues' published problems, variants, tags and topics."
+        },
+        "build": {
+          "title": "Assessment builder",
+          "text": "Preset durations of 15/30/40/60 minutes, attempt limits, templates and scheduling."
+        },
+        "room": {
+          "title": "Exam room",
+          "text": "Code, QR, waiting room, pause and early finish."
+        },
+        "monitor": {
+          "title": "Real-time monitoring",
+          "text": "The solutions table and verdict feed update automatically."
+        },
+        "export": {
+          "title": "Reports",
+          "text": "Rankings, statistics by problem and topic, CSV for the gradebook."
+        }
+      }
+    },
+    "studentFlow": {
+      "eyebrow": "For students",
+      "title": "Clear from the very first minute",
+      "resultLabel": "Exam result",
+      "items": {
+        "join": {
+          "title": "Join with a code",
+          "text": "Your name and the room code — and you are in the waiting room."
+        },
+        "wait": {
+          "title": "Waiting for the start",
+          "text": "You can see the assessment title, the teacher, the language and the duration."
+        },
+        "code": {
+          "title": "Editor and console",
+          "text": "Running on your own input does not use up attempts; drafts are saved automatically."
+        },
+        "submit": {
+          "title": "Submitting a solution",
+          "text": "The verdict arrives within seconds: \"Accepted\" or a hint about what went wrong."
+        },
+        "result": {
+          "title": "A calm finish",
+          "text": "Points, solved problems and an encouraging message — without revealing the correct answers."
+        }
+      }
+    },
+    "security": {
+      "eyebrow": "Security",
+      "title": "Fair exams and protected data",
+      "text": "Hidden tests never leave the server, points are calculated only by the server, and school data is kept separate.",
+      "note": "Browser fullscreen mode does not lock down the computer. DalaOqu records leaving the page as observations for the teacher, not as proof of cheating.",
+      "items": {
+        "isolation": {
+          "title": "Secure code execution environment",
+          "text": "Student solutions run separately from the website and platform data, with resource limits."
+        },
+        "keys": {
+          "title": "Secure access management system",
+          "text": "Schools and teachers join with access keys and invitations; permissions are checked on every action."
+        },
+        "hidden": {
+          "title": "Private tests and solutions",
+          "text": "Students receive only the statement and examples. The reference code and expected answers are not accessible."
+        },
+        "tenants": {
+          "title": "School separation",
+          "text": "Each school's data is available only to its own teachers and students."
+        }
+      }
+    },
+    "ai": {
+      "eyebrow": "AI problem generation",
+      "title": "A problem draft in a minute — the teacher has the final say",
+      "text": "Gemini suggests a statement, tests and a reference solution. The problem is never published automatically: the teacher reviews it, edits it, runs the solution against the tests and approves it. If AI is unavailable, manual creation works as usual.",
+      "steps": {
+        "generate": {
+          "title": "Generate",
+          "text": "Topic, difficulty, language and grade level."
+        },
+        "review": {
+          "title": "Review and edit",
+          "text": "Statement, examples and hidden tests in the regular problem editor."
+        },
+        "test": {
+          "title": "Run the reference solution",
+          "text": "The automated judging system runs the solution against every test."
+        },
+        "approve": {
+          "title": "Approve",
+          "text": "Only then can the problem be used in assessments."
+        }
+      }
+    },
+    "cta": {
+      "title": "Run your next programming exam on DalaOqu",
+      "text": "Teachers join by invitation from their school. Students only need a room code.",
+      "teacher": "Teacher sign-up",
+      "student": "I'm a student"
+    },
+    "featuresPage": {
+      "title": "DalaOqu features",
+      "intro": "What the platform can do today. We describe only features that are already implemented.",
+      "teachers": {
+        "title": "For teachers",
+        "items": {
+          "i1": "Classes, importing student lists from CSV with validation before saving, and student accounts when needed.",
+          "i2": "Problem bank: statement, examples, hidden tests, time and memory limits, reference solution, notes, variants.",
+          "i3": "Problem verification: test data analysis and running the reference solution against all tests before publishing.",
+          "i4": "Assessments: duration, number of attempts (1, 2, 3, 5 or unlimited), scoring, random order, variants, templates.",
+          "i5": "Rooms with a code and QR, scheduled start, pause, resume and early finish.",
+          "i6": "Submission monitor, a page for each submission with code and compiler output, rankings, analytics, CSV export, a similar-solutions indicator."
+        }
+      },
+      "students": {
+        "title": "For students",
+        "items": {
+          "i1": "Join with a room code and name; reconnect from another device with a reconnection code.",
+          "i2": "Built-in browser-based programming environment with C++ and Python highlighting, dark theme, reset to template, keyboard shortcuts.",
+          "i3": "Run on your own input without using up attempts; drafts are saved automatically.",
+          "i4": "A verdict for every submission and a counter of remaining attempts.",
+          "i5": "A final screen with points and an encouraging message; correct answers are not revealed."
+        }
+      },
+      "judge": {
+        "title": "Automated solution judging system",
+        "items": {
+          "i1": "C++ (C++17) and Python 3 are supported.",
+          "i2": "Solutions run in a secure code execution environment with time, memory and output limits; the environment is cleaned after every check.",
+          "i3": "Verdicts: Accepted, Wrong Answer, Compilation Error, Runtime Error, Time Limit Exceeded, Memory Limit Exceeded, Internal Error.",
+          "i4": "Data exchange between the platform and the judging system is secured.",
+          "i5": "If judging is temporarily unavailable, submissions are saved and checked once it is restored; judging failures do not use up attempts."
+        }
+      },
+      "integrity": {
+        "title": "Exam integrity",
+        "items": {
+          "i1": "Fullscreen mode request; tab switches, loss of focus and exiting fullscreen are recorded.",
+          "i2": "Escalating warnings to the student and notifications to the teacher.",
+          "i3": "Events are observations for the teacher, not an automatic accusation.",
+          "i4": "The results table is hidden during the exam unless the teacher decides otherwise."
+        }
+      },
+      "admin": {
+        "title": "Platform administration",
+        "items": {
+          "i1": "A single platform administrator account with enhanced protection.",
+          "i2": "Schools with statuses, licenses and validity periods; suspension blocks new actions but keeps the data.",
+          "i3": "School access keys and teacher invitations: single-use and multi-use, expiration, revocation.",
+          "i4": "A tamper-proof audit log of administrative actions.",
+          "i5": "Platform settings: teacher sign-up, AI generation and limits."
+        }
+      },
+      "language": {
+        "title": "Interface languages",
+        "items": {
+          "i1": "Russian — the default language.",
+          "i2": "Kazakh — full interface translation.",
+          "i3": "English — full interface translation.",
+          "i4": "The selected language is remembered for the user and the browser."
+        }
+      }
+    },
+    "howPage": {
+      "title": "How DalaOqu works",
+      "intro": "How exams are run, how points are awarded and the technology behind it — in plain words.",
+      "lifecycle": {
+        "title": "Exam lifecycle",
+        "items": {
+          "i1": "The teacher creates problems with hidden tests and verifies them with a reference solution.",
+          "i2": "The teacher builds an assessment, publishes it and opens a room — the server issues a unique code.",
+          "i3": "Students join with the code and wait in the waiting room; the server issues each of them a secure participant identifier.",
+          "i4": "The teacher starts the exam. Time is kept by the server; refreshing the page or reconnecting does not affect the timer.",
+          "i5": "Every submission is checked by the automated judging system, and the platform records the verdict, attempt number and points.",
+          "i6": "When time is up, unsubmitted drafts can be submitted automatically, and the final results are generated."
+        }
+      },
+      "scoring": {
+        "title": "Default scoring",
+        "text": "Points for a problem depend on the attempt on which the solution was accepted.",
+        "first": "Accepted on the first attempt",
+        "second": "Accepted on the second attempt",
+        "third": "Accepted on the third attempt or later",
+        "never": "Problem not solved",
+        "note": "After \"Accepted\", further submissions for the problem are not accepted. The teacher can choose another mode: full points or partial points for passed tests."
+      },
+      "architecture": {
+        "title": "Technology",
+        "text": "The platform combines a web application, reliable data storage and an automated solution judging system; student code runs separately from the website.",
+        "items": {
+          "i1": "Web application — teacher, student and administrator dashboards; permissions are checked on every action.",
+          "i2": "Data management — rooms, timers, attempts and verdicts are stored centrally and consistently.",
+          "i3": "Automated solution judging system — runs code in a secure environment and returns the results.",
+          "i4": "AI assistant (Google Gemini) — an optional service for problem drafts; called only by the platform."
+        }
+      },
+      "judge": {
+        "title": "Code judging",
+        "items": {
+          "i1": "Student code is never executed in the browser or on the website's server.",
+          "i2": "Solutions run in a secure code execution environment with no access to platform data.",
+          "i3": "Execution time, memory and output size are limited.",
+          "i4": "The judging system does not award points — only the platform does.",
+          "i5": "The monitor, timer and verdicts update automatically."
+        }
+      },
+      "limits": {
+        "title": "Honest about limitations",
+        "items": {
+          "i1": "A browser cannot fully prevent cheating: fullscreen mode can be exited, and events are only recorded.",
+          "i2": "After a long idle period, the first check may take a little longer.",
+          "i3": "For high-stakes exams, a dedicated judging system is recommended.",
+          "i4": "The solution similarity indicator is only a reason to take a closer look: short solutions are naturally similar."
+        }
+      }
+    },
+    "aboutPage": {
+      "title": "About DalaOqu",
+      "intro": "DalaOqu is a programming exam and assessment platform for schools.",
+      "mission": {
+        "title": "Why",
+        "text": "Programming exams are often held on paper or with manual checking of files. DalaOqu moves them into a professional environment: students write real code, judging is automatic, and the teacher gets a clear picture of student progress."
+      },
+      "principles": {
+        "title": "Principles",
+        "items": {
+          "i1": "Fairness: points, attempts and time are determined only by the server.",
+          "i2": "Privacy: hidden tests, reference solutions and school data are protected.",
+          "i3": "Respect for students: exam events are observations, not accusations; results are shown without revealing answers.",
+          "i4": "Simplicity for teachers: from problem to report — in a single interface.",
+          "i5": "Modern open technologies."
+        }
+      },
+      "name": {
+        "title": "The name",
+        "text": "\"Dala\" means steppe, and \"Oqu\" is Kazakh for \"to study, to read.\" DalaOqu is a space for learning, open to every student."
+      },
+      "creator": "DalaOqu is a startup founded by Amir Yermayan.",
+      "instagram": "Founder's Instagram"
+    },
+    "privacyPage": {
+      "title": "Privacy policy",
+      "intro": "What data DalaOqu processes and how it is protected.",
+      "collected": {
+        "title": "What data we store",
+        "items": {
+          "i1": "Accounts: name, email address, username, role, school; passwords are stored only in protected form.",
+          "i2": "Class data: students' full names and an optional code and email provided by the teacher.",
+          "i3": "Exams: participant name, source code of submissions, verdicts, points, time.",
+          "i4": "Exam integrity events: event type, time and duration.",
+          "i5": "Technical logs: sign-in time, IP address for abuse prevention, audit log of administrative actions."
+        }
+      },
+      "purpose": {
+        "title": "Why",
+        "items": {
+          "i1": "Running exams, judging solutions and calculating results.",
+          "i2": "Reports and analytics for teachers at the student's school.",
+          "i3": "Security: protection against password guessing, auditing of administrator actions.",
+          "i4": "We do not sell data or use it for advertising."
+        }
+      },
+      "students": {
+        "title": "Student data",
+        "items": {
+          "i1": "Teachers see data only for their own students and their own assessments; other schools' data is not accessible.",
+          "i2": "Students see only their own submissions and results.",
+          "i3": "The results table is shown to students only if the teacher has enabled it.",
+          "i4": "Student code is not shared with external AI services."
+        }
+      },
+      "storage": {
+        "title": "Storage and protection",
+        "items": {
+          "i1": "Data is stored in a secure database chosen by the platform operator.",
+          "i2": "Sessions are protected and not accessible to third-party scripts on the page.",
+          "i3": "Access keys and service secrets are stored in protected form and are never sent to the browser.",
+          "i4": "A school's data is not deleted when the school is suspended."
+        }
+      },
+      "rights": {
+        "title": "Your rights",
+        "items": {
+          "i1": "You can change your name, email and password in your account settings.",
+          "i2": "To delete or export data, contact your school's administration or the platform operator.",
+          "i3": "Students and parents can contact the teacher or the school with questions about results."
+        }
+      }
+    },
+    "termsPage": {
+      "title": "Terms of use",
+      "intro": "Rules for the use of DalaOqu by schools, teachers and students.",
+      "service": {
+        "title": "The service",
+        "items": {
+          "i1": "DalaOqu provides tools for running programming exams and practice.",
+          "i2": "Schools are given access by the platform operator through access keys and licenses.",
+          "i3": "Features may change; the operator informs schools about significant changes."
+        }
+      },
+      "accounts": {
+        "title": "Accounts",
+        "items": {
+          "i1": "Teachers can register only with a school access key and an invitation.",
+          "i2": "Do not share your password or keys with anyone else.",
+          "i3": "Students use a name by which their teacher will recognize them.",
+          "i4": "The operator may suspend an account if the rules are violated."
+        }
+      },
+      "conduct": {
+        "title": "Prohibited",
+        "items": {
+          "i1": "Attempting to access other people's data, hidden tests or solutions.",
+          "i2": "Submitting code intended to attack the judging system or other users.",
+          "i3": "Circumventing request rate limits and attempt limits.",
+          "i4": "Using the platform for purposes unrelated to learning."
+        }
+      },
+      "integrity": {
+        "title": "Exam integrity",
+        "items": {
+          "i1": "The teacher sets the exam rules and evaluates its results.",
+          "i2": "Recorded events are not automatic proof of a violation.",
+          "i3": "Similarity between solutions is a reason for a conversation, not a verdict."
+        }
+      },
+      "availability": {
+        "title": "Availability",
+        "items": {
+          "i1": "The service is provided \"as is\"; the operator strives for stable operation but does not guarantee that it will be uninterrupted.",
+          "i2": "Brief delays and scheduled maintenance breaks may occur.",
+          "i3": "If judging is temporarily unavailable, submissions are saved and checked later."
+        }
+      }
+    },
+    "legalNote": "This document describes how the platform works and is not legal advice. The platform operator may supplement it with the requirements of its jurisdiction."
+  }
+}

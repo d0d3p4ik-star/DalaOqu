@@ -3,7 +3,7 @@ import { useI18n, useSetLocale } from "@/lib/i18n/client";
 import { LOCALES } from "@/lib/i18n/config";
 import { cx } from "@/lib/format";
 
-const LABEL = { ru: "RU", kk: "ҚАЗ" } as const;
+const LABEL = { ru: "RU", kk: "ҚАЗ", en: "EN" } as const;
 
 export function LocaleSwitch({ className }: { className?: string }) {
   const { locale, t } = useI18n();

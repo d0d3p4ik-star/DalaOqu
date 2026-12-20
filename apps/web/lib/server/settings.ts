@@ -9,6 +9,7 @@ export const platformSettingsSchema = z.object({
   maxRoomParticipants: z.number().int().min(1).max(1000),
   announcementRu: z.string().max(500),
   announcementKk: z.string().max(500),
+  announcementEn: z.string().max(500),
 });
 export type PlatformSettings = z.infer<typeof platformSettingsSchema>;
 
@@ -19,6 +20,7 @@ export const DEFAULT_SETTINGS: PlatformSettings = {
   maxRoomParticipants: 200,
   announcementRu: "",
   announcementKk: "",
+  announcementEn: "",
 };
 
 export async function getSettings(): Promise<PlatformSettings> {

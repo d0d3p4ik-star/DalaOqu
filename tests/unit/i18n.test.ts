@@ -17,28 +17,43 @@ function flatten(obj: unknown, prefix = ""): Record<string, string> {
 }
 
 const namespaces = readdirSync(path.join(localesDir, "ru")).filter((f) => f.endsWith(".json"));
+/** Every language is compared against Russian, the default and reference language. */
+const OTHERS = ["kk", "en"] as const;
+const load = (lang: string, ns: string) => flatten(JSON.parse(readFileSync(path.join(localesDir, lang, ns), "utf8")));
+const ph = (s: string) => (s.match(/\{\w+\}/g) ?? []).sort().join(",");
 
-describe("localization: Russian (default) and Kazakh", () => {
-  it("both languages have the same namespaces", () => {
-    expect(readdirSync(path.join(localesDir, "kk")).filter((f) => f.endsWith(".json")).sort()).toEqual([...namespaces].sort());
-  });
+describe("localization: Russian (default), Kazakh and English", () => {
+  for (const lang of OTHERS) {
+    it(`${lang}: same namespaces as ru`, () => {
+      expect(readdirSync(path.join(localesDir, lang)).filter((f) => f.endsWith(".json")).sort()).toEqual([...namespaces].sort());
+    });
+  }
   for (const ns of namespaces) {
-    const ru = flatten(JSON.parse(readFileSync(path.join(localesDir, "ru", ns), "utf8")));
-    const kk = flatten(JSON.parse(readFileSync(path.join(localesDir, "kk", ns), "utf8")));
-    it(`${ns}: identical key sets`, () => {
-      expect(Object.keys(kk).filter((k) => !(k in ru))).toEqual([]);
-      expect(Object.keys(ru).filter((k) => !(k in kk))).toEqual([]);
-    });
-    it(`${ns}: no empty strings`, () => {
-      expect(Object.entries({ ...ru, ...kk }).filter(([, v]) => v.trim() === "").map(([k]) => k)).toEqual([]);
-    });
-    it(`${ns}: placeholders match`, () => {
-      const ph = (s: string) => (s.match(/\{\w+\}/g) ?? []).sort().join(",");
-      expect(Object.keys(ru).filter((k) => kk[k] !== undefined && ph(ru[k]!) !== ph(kk[k]!))).toEqual([]);
-    });
+    const ru = load("ru", ns);
+    for (const lang of OTHERS) {
+      const other = load(lang, ns);
+      it(`${lang}/${ns}: identical key sets`, () => {
+        expect(Object.keys(other).filter((k) => !(k in ru))).toEqual([]);
+        expect(Object.keys(ru).filter((k) => !(k in other))).toEqual([]);
+      });
+      it(`${lang}/${ns}: no empty strings`, () => {
+        expect(Object.entries({ ...ru, ...other }).filter(([, v]) => v.trim() === "").map(([k]) => k)).toEqual([]);
+      });
+      it(`${lang}/${ns}: placeholders match`, () => {
+        expect(Object.keys(ru).filter((k) => other[k] !== undefined && ph(ru[k]!) !== ph(other[k]!))).toEqual([]);
+      });
+    }
   }
   it("Kazakh strings actually use Kazakh-specific letters somewhere", () => {
     const all = namespaces.map((ns) => readFileSync(path.join(localesDir, "kk", ns), "utf8")).join("");
     expect(/[әғқңөұүһі]/i.test(all)).toBe(true);
+  });
+  it("English strings contain no Cyrillic, except native language names", () => {
+    const leaks = namespaces.flatMap((ns) =>
+      Object.entries(load("en", ns))
+        .filter(([, v]) => /[А-Яа-яЁё]/.test(v.replace(/Русский|Қазақша|Қазақ тілі|Орыс тілі/g, "")))
+        .map(([k]) => `${ns}:${k}`),
+    );
+    expect(leaks).toEqual([]);
   });
 });

@@ -2,7 +2,7 @@
 
 **Multi-school programming examination & assessment platform** — C++ and Python exams in the browser,
 automatic judging in an isolated worker, server-authoritative timers, Codeforces-style submission
-monitoring, analytics, Russian and Kazakh interface.
+monitoring, analytics, Russian, Kazakh and English interface.
 
 Powered by Amir Yermayan • DalaOqu
 
@@ -48,7 +48,7 @@ apps/
     app/api/v1/           REST API (119 operations)
     lib/server/           auth, RBAC, sessions, rate limits, audit, domain services, judge client, Gemini
     components/           UI kit, exam IDE, teacher components, public site
-    locales/{ru,kk}/      complete Russian (default) and Kazakh dictionaries
+    locales/{ru,kk,en}/   complete Russian (default), Kazakh and English dictionaries
     public/brand/         DalaOqu yurt symbol (unchanged original in brand/original/)
   judge-worker/           HMAC-authenticated execution service + Dockerfile
 packages/
@@ -87,9 +87,9 @@ Onboarding a school (Super Admin → Schools → Access keys) and teacher regist
 ## Tests
 
 ```bash
-npm run test        # unit: scoring, verdicts, timer, judge protocol, CSV, similarity, ru/kk parity
+npm run test        # unit: scoring, verdicts, timer, judge protocol, CSV, similarity, ru/kk/en parity
 npm run test:all    # unit + end-to-end: starts its own PostgreSQL, migrations, bootstrap, worker and Next.js
-node scripts/check-i18n.mjs   # every translation key used in the UI exists in ru and kk
+node scripts/check-i18n.mjs   # every translation key used in the UI exists in ru, kk and en
 ```
 
 Latest results on the development machine (Windows 11, Node 24, judge in unsafe local mode):
@@ -104,7 +104,7 @@ Latest results on the development machine (Windows 11, Node 24, judge in unsafe 
   attempt limits, concurrent submissions and idempotent retries, submission privacy, monitor filters,
   integrity events, hidden leaderboard, reconnection with rejoin code, final results without answers,
   CSV exports, analytics, automatic end at expiry with auto-submission, registered student accounts,
-  Gemini-unavailable fallback, ru/kk pages, worker-unavailable queueing.
+  Gemini-unavailable fallback, ru/kk/en pages, worker-unavailable queueing.
 * Judge Worker smoke test (direct HMAC calls): accepted, wrong output, compile errors (C++/Python),
   runtime error, time limit, output limit, bad signature (401), invalid schema (422), duplicate job (409).
 
@@ -150,7 +150,7 @@ Deployment (Vercel + Neon + Docker worker + optional Gemini): [docs/deployment.m
   similarity indicator for teacher review.
 * Public website (12-section landing, features, how it works, about, privacy, terms) with the
   required attribution and the DalaOqu yurt symbol.
-* Complete Russian and Kazakh localisation (key parity enforced by tests).
+* Complete Russian, Kazakh and English localisation (key parity enforced by tests).
 * REST API `/api/v1` (119 operations) and OpenAPI 3.1 documentation of every implemented endpoint.
 
 ### Implemented but requires external configuration

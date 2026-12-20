@@ -17,6 +17,7 @@ interface Settings {
   maxRoomParticipants: number;
   announcementRu: string;
   announcementKk: string;
+  announcementEn: string;
 }
 
 export default function PlatformSettingsPage() {
@@ -61,6 +62,9 @@ export default function PlatformSettingsPage() {
           </Field>
           <Field label="Қазақша">
             <Textarea rows={2} value={s.announcementKk} onChange={(e) => set("announcementKk", e.target.value)} />
+          </Field>
+          <Field label="English">
+            <Textarea rows={2} value={s.announcementEn} onChange={(e) => set("announcementEn", e.target.value)} />
           </Field>
         </CardBody>
       </Card>

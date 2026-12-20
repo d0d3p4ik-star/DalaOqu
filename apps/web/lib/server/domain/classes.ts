@@ -149,7 +149,7 @@ export interface ImportRow {
   errors: string[];
 }
 
-const HEADER_HINTS = /^(full\s*name|name|student|фио|имя|ученик|аты|оқушы|аты-жөні)/i;
+const HEADER_HINTS = /^(full\s*name|student\s*name|name|student|фио|имя|ученик|аты|оқушы|аты-жөні)/i;
 
 /** Parse and validate a CSV roster (columns: full name, student code, email). Nothing is written. */
 export function previewCsvImport(csv: string): { rows: ImportRow[]; valid: StudentInput[] } {

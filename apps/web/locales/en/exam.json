@@ -1,0 +1,157 @@
+{
+  "exam": {
+    "timeLimit": "Time: {value} s",
+    "memoryLimit": "Memory: {value} MB",
+    "pointsValue": "{value} pts",
+    "inputFormat": "Input",
+    "outputFormat": "Output",
+    "constraints": "Constraints",
+    "examples": "Examples",
+    "input": "Input",
+    "output": "Output",
+    "untimed": "no time limit",
+    "problemsCount": "problems: {count}",
+    "language": "Language",
+    "duration": "Duration",
+    "problems": "Problems",
+    "attempts": "Attempts per problem",
+    "join": {
+      "title": "Join the exam",
+      "subtitle": "Enter the room code your teacher gave you and your name.",
+      "code": "Room code",
+      "name": "Your name",
+      "nameHint": "This is how your teacher will see you. Please use your real name.",
+      "nameFromAccount": "Your name will be taken from your account.",
+      "haveRejoin": "Already joined from another device? Enter your reconnection code",
+      "rejoinCode": "Reconnection code",
+      "rejoinHint": "The code you received when you first joined.",
+      "submit": "Join room",
+      "reconnect": "Reconnect",
+      "closed": "This room isn't accepting new participants.",
+      "registrationRequired": "This assessment requires a student account.",
+      "signIn": "Sign in",
+      "backToExam": "Back to the exam",
+      "joinedTitle": "You're in the room",
+      "joinedText": "Your participant number: {number}. Write down the code below — you'll need it if you have to switch to another computer or browser.",
+      "rejoinCodeHint": "This code is shown only once. Without it, you won't be able to reconnect from another device.",
+      "continue": "Continue",
+      "teacherPrompt": "Are you a teacher?",
+      "teacherLogin": "Sign in to your dashboard"
+    },
+    "waiting": {
+      "badge": "Waiting room",
+      "teacher": "Teacher: {name}",
+      "title": "Waiting for the exam to start",
+      "scheduled": "The exam starts at {time}",
+      "text": "This page will update automatically when your teacher starts the exam. Please keep this tab open.",
+      "integrityNote": "During the exam, tab switches and leaving full-screen mode are recorded. Your teacher will see them as observations.",
+      "leave": "Leave room"
+    },
+    "connection": {
+      "online": "Connected",
+      "offline": "No connection — reconnecting…"
+    },
+    "warnFive": "5 minutes left",
+    "warnOne": "1 minute left — submit your solutions",
+    "progress": "Solved {solved} of {total}",
+    "pointsShort": "{points} pts",
+    "finish": "Finish",
+    "fullscreen": {
+      "title": "Full-screen mode",
+      "text": "Your teacher asks you to work in full-screen mode. Leaving it will be recorded.",
+      "enter": "Turn on",
+      "later": "Not now"
+    },
+    "solvedFor": "Solved · {points} pts",
+    "attemptsUnlimited": "Attempts: {used} (unlimited)",
+    "attemptsLeft": "Attempts left: {left} of {total}",
+    "draft": {
+      "saving": "Saving…",
+      "saved": "Draft saved",
+      "error": "Not saved — a copy is kept in your browser"
+    },
+    "reset": "Reset",
+    "run": "Run",
+    "submit": "Submit",
+    "console": {
+      "output": "Output",
+      "input": "Input",
+      "submissions": "Submissions",
+      "inputPlaceholder": "Input for the run (stdin)",
+      "noSubmissions": "No submissions for this problem yet",
+      "runHint": "Click \"Run\" to run your code on your own input. This doesn't use any attempts.",
+      "running": "Running…",
+      "waitingForJudge": "The judging server is busy or unavailable, waiting…",
+      "noOutput": "(no output)",
+      "finished": "Program finished"
+    },
+    "attemptN": "Attempt {n}",
+    "autoSubmitted": "submitted automatically",
+    "refunded": "Judging failed — this attempt wasn't counted",
+    "paused": {
+      "title": "Exam paused",
+      "text": "Your teacher has paused the exam. The timer is stopped — your code is saved."
+    },
+    "confirmSubmit": {
+      "title": "Submit your solution to problem {label}?",
+      "text": "Your solution will be checked against hidden tests.",
+      "textLimited": "Your solution will be checked against hidden tests. After submitting, attempts left: {left}."
+    },
+    "confirmReset": {
+      "title": "Reset code?",
+      "text": "Your current code for this problem will be replaced with the template."
+    },
+    "confirmFinish": {
+      "title": "Finish the exam?",
+      "text": "After finishing, you won't be able to submit solutions. Drafts that weren't submitted aren't judged."
+    },
+    "integrity": {
+      "title1": "Please stay on the exam page",
+      "title2": "Repeated event",
+      "title3": "Your teacher has been notified",
+      "text1": "Recorded: {event}. This isn't an accusation — just return to your work.",
+      "text2": "Recorded again: {event}. The event has been logged, and your teacher can review it.",
+      "text3": "Recorded: {event}. Your teacher sees these events and may ask you about what happened.",
+      "event": {
+        "TAB_HIDDEN": "switching to another tab",
+        "WINDOW_BLUR": "switching to another window",
+        "FULLSCREEN_EXIT": "leaving full-screen mode",
+        "FULLSCREEN_DECLINED": "declining full-screen mode",
+        "PASTE_LARGE": "pasting a large block of text"
+      },
+      "ok": "Got it"
+    },
+    "verdictToast": "Result: {verdict} · +{points}",
+    "submitted": "Solution submitted for judging",
+    "result": {
+      "ended": "The exam has ended",
+      "finished": "You've finished the exam",
+      "practice": "Practice",
+      "total": "Your result",
+      "points": "Points",
+      "solved": "Problems solved",
+      "submissions": "Submissions",
+      "time": "Time spent",
+      "pending": "Submissions being judged: {count}. Your result will update automatically.",
+      "byProblem": "By problem",
+      "attempts": "attempts: {n}",
+      "solutionNotes": "Teacher's solution notes",
+      "privacyNote": "Correct answers and hidden tests aren't shown. Your teacher can tell you more about how solutions were checked.",
+      "leaderboard": "Leaderboard",
+      "home": "Go to home page",
+      "message": {
+        "high": "Excellent work! You've shown great knowledge. Keep it up!",
+        "average": "Well done! You put in the effort and gained new experience. Every exam helps you get better!",
+        "low": "Thanks for your effort! Don't be discouraged by the result. Mistakes are part of learning. Take a break and try again!",
+        "general": "You did it! Put the keyboard down, take a rest, and be proud of the effort you made."
+      }
+    },
+    "fullscreenLock": {
+      "title": "Return to full-screen mode",
+      "text": "You've left full-screen mode. This event has been recorded and is visible to your teacher. The exam continues, and the timer is still running.",
+      "return": "Return to full-screen mode",
+      "note": "This window will close as soon as you return to full-screen mode.",
+      "finish": "Finish the exam early"
+    }
+  }
+}

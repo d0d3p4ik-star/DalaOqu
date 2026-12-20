@@ -1,6 +1,6 @@
 import type { Locale } from "./i18n/config";
 
-const intl = (l: Locale) => (l === "kk" ? "kk-KZ" : "ru-RU");
+const intl = (l: Locale) => (l === "kk" ? "kk-KZ" : l === "en" ? "en-GB" : "ru-RU");
 
 export function fmtDate(d: string | Date | null | undefined, locale: Locale): string {
   if (!d) return "—";

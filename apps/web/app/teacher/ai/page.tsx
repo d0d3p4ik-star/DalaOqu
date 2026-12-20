@@ -146,9 +146,10 @@ export default function AiGeneratorPage() {
                     </Select>
                   </Field>
                   <Field label={t("teacher.ai.statementLanguage")}>
-                    <Select value={f.statementLanguage} onChange={(e) => setF({ ...f, statementLanguage: e.target.value as "ru" | "kk" })}>
+                    <Select value={f.statementLanguage} onChange={(e) => setF({ ...f, statementLanguage: e.target.value as "ru" | "kk" | "en" })}>
                       <option value="ru">Русский</option>
                       <option value="kk">Қазақша</option>
+                      <option value="en">English</option>
                     </Select>
                   </Field>
                 </div>

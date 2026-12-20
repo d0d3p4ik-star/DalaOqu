@@ -20,7 +20,7 @@ export const generateParamsSchema = z.object({
   educationLevel: z.string().trim().max(60).default("9–11 grade"),
   count: z.number().int().min(1).max(3).default(1),
   problemType: z.string().trim().max(120).default("classic input/output task"),
-  statementLanguage: z.enum(["ru", "kk"]).default("ru"),
+  statementLanguage: z.enum(["ru", "kk", "en"]).default("ru"),
   extraInstructions: z.string().trim().max(500).optional(),
 });
 export type GenerateParams = z.infer<typeof generateParamsSchema>;
@@ -57,7 +57,7 @@ export async function aiQuota(userId: string) {
 
 function prompt(p: GenerateParams, index: number) {
   const lang = p.language === "CPP" ? "C++17" : "Python 3";
-  const human = p.statementLanguage === "kk" ? "Kazakh" : "Russian";
+  const human = p.statementLanguage === "kk" ? "Kazakh" : p.statementLanguage === "en" ? "English" : "Russian";
   return [
     `You are an experienced author of school programming olympiad and exam problems.`,
     `Create ONE original programming problem for students (${p.educationLevel}).`,

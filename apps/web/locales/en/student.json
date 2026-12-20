@@ -1,0 +1,28 @@
+{
+  "student": {
+    "dashboard": {
+      "title": "Hello, {name}",
+      "joinRoom": "Join a room",
+      "exams": "Exams",
+      "average": "Average score",
+      "solved": "Problems solved",
+      "practice": "Practice",
+      "upcoming": "Assigned assessments",
+      "upcomingHint": "Assessments for your classes",
+      "noUpcoming": "No assigned assessments",
+      "enter": "Enter",
+      "notOpen": "not open yet",
+      "recent": "Recent results",
+      "noRecent": "You haven't taken any exams yet",
+      "noRecentHint": "Results will appear here if you joined a room with your account."
+    },
+    "exams": {
+      "title": "My exams",
+      "subtitle": "Your results and submissions. Other students cannot see them.",
+      "solved": "Solved",
+      "privacy": "Only your submissions are shown. Correct answers and hidden tests are not shown.",
+      "inProgress": "The exam is still in progress — results will appear after it ends.",
+      "history": "Submissions"
+    }
+  }
+}

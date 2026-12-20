@@ -27,8 +27,8 @@ export const POST = route(async ({ req, ip }) => {
     const link = `${env.appUrl}/reset-password?token=${encodeURIComponent(token)}`;
     await sendMail(
       user.email,
-      "DalaOqu — password reset / құпия сөзді қалпына келтіру",
-      `Сброс пароля DalaOqu: ${link}\nСсылка действует ${TOKEN_TTL_MIN} минут.\n\nDalaOqu құпия сөзін қалпына келтіру: ${link}\nСілтеме ${TOKEN_TTL_MIN} минут жарамды.\n\nЕсли вы не запрашивали сброс, проигнорируйте это письмо.`,
+      "DalaOqu — сброс пароля / құпия сөзді қалпына келтіру / password reset",
+      `Сброс пароля DalaOqu: ${link}\nСсылка действует ${TOKEN_TTL_MIN} минут.\n\nDalaOqu құпия сөзін қалпына келтіру: ${link}\nСілтеме ${TOKEN_TTL_MIN} минут жарамды.\n\nReset your DalaOqu password: ${link}\nThe link is valid for ${TOKEN_TTL_MIN} minutes.\n\nЕсли вы не запрашивали сброс, проигнорируйте это письмо. / Егер сіз сұрамаған болсаңыз, бұл хатты елемеңіз. / If you did not request a reset, ignore this email.`,
     ).catch((e) => console.error("[mail] failed", e));
     await audit({ actorId: user.id, actorLabel: user.email, action: "auth.password_reset_requested", targetType: "User", targetId: user.id, schoolId: user.schoolId, ip });
   }

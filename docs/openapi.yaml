@@ -2089,7 +2089,7 @@ components:
       type: object
       required: [action]
       properties: { action: { enum: [setup, enable, disable] }, code: { type: string }, password: { type: string } }
-    LocaleRequest: { type: object, required: [locale], properties: { locale: { enum: [ru, kk] } } }
+    LocaleRequest: { type: object, required: [locale], properties: { locale: { enum: [ru, kk, en] } } }
     SchoolInput:
       type: object
       required: [name, slug, city, country, contactEmail]
@@ -2266,5 +2266,5 @@ components:
         educationLevel: { type: string }
         count: { type: integer, minimum: 1, maximum: 3 }
         problemType: { type: string }
-        statementLanguage: { enum: [ru, kk] }
+        statementLanguage: { enum: [ru, kk, en] }
         extraInstructions: { type: string }

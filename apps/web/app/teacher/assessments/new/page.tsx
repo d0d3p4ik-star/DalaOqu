@@ -14,7 +14,7 @@ import { useT } from "@/lib/i18n/client";
 export default function NewAssessmentPage() {
   const t = useT();
   const router = useRouter();
-  const [value, setValue] = useState<AssessmentValues>(DEFAULT_ASSESSMENT);
+  const [value, setValue] = useState<AssessmentValues>(() => ({ ...DEFAULT_ASSESSMENT, subject: t("teacher.assessments.defaultSubject") }));
   const save = useAction();
 
   // personal defaults from teacher settings

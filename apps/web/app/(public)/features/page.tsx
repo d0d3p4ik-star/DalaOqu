@@ -7,7 +7,7 @@ export async function generateMetadata() {
   return { title: t("public.nav.features") };
 }
 
-const SECTIONS = { teachers: 6, students: 5, judge: 5, integrity: 4, admin: 5, language: 3 } as const;
+const SECTIONS = { teachers: 6, students: 5, judge: 5, integrity: 4, admin: 5, language: 4 } as const;
 
 export default async function FeaturesPage() {
   const { t } = await getT();

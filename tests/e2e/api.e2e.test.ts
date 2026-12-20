@@ -3,6 +3,7 @@
  * (fresh PostgreSQL + Judge Worker + Next.js). Tests run in order and share state.
  */
 import { spawn, spawnSync } from "node:child_process";
+import { readFileSync } from "node:fs";
 import path from "node:path";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { prisma } from "@dalaoqu/database";
@@ -679,12 +680,19 @@ describe("optional services", () => {
     expect(g.body.error.code).toBe("AI_UNAVAILABLE");
     expect(JSON.stringify(g.body)).not.toMatch(/key/i);
   });
-  it("localized pages (Russian default, Kazakh on request)", async () => {
+  it("localized pages (Russian default, Kazakh and English on request)", async () => {
     const ru = await new Client().get("/login");
     expect(ru.text).toContain("Вход в DalaOqu");
     const kk = new Client();
     kk.cookies.set("dq_lang", "kk");
     expect((await kk.get("/login")).text).toContain("DalaOqu жүйесіне");
+    const en = new Client();
+    en.cookies.set("dq_lang", "en");
+    const enTitle: string = JSON.parse(readFileSync(path.resolve(__dirname, "../../apps/web/locales/en/auth.json"), "utf8")).auth.login.title;
+    const enPage = (await en.get("/login")).text;
+    expect(enPage).toContain(enTitle);
+    expect(enPage).toContain('lang="en"');
+    expect(enPage).not.toContain("Вход в DalaOqu");
   });
   it("worker restart: a job lost by the worker is re-sent and judged", async () => {
     const killTree = (pid: number) => {
