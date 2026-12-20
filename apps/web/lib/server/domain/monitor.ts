@@ -107,6 +107,7 @@ export async function participantsOverview(roomId: string) {
       select: { participantId: true, type: true, createdAt: true },
     }),
   ]);
+  const roomLive = (await prisma.room.findUnique({ where: { id: roomId }, select: { status: true } }))?.status !== "ENDED";
   const away = new Map(
     lastMoves
       .filter((m) => (LEAVE_TYPES as readonly string[]).includes(m.type))
@@ -146,7 +147,7 @@ export async function participantsOverview(roomId: string) {
       pending: c.pending,
       violationCount: p.violationCount,
       flagged: p.flagged,
-      away: p.status === "ACTIVE" ? (away.get(p.id) ?? null) : null,
+      away: p.status === "ACTIVE" && roomLive ? (away.get(p.id) ?? null) : null,
       problems: order.map((apId) => {
         const s = p.states.find((x) => x.assessmentProblemId === apId);
         return { assessmentProblemId: apId, attempts: s?.attemptsUsed ?? 0, solved: !!s?.solved, points: s?.points ?? 0, lastVerdict: s?.lastVerdict ?? null, pending: !!s?.pendingSubmissionId };
