@@ -44,6 +44,7 @@ export type ErrorCode =
   | "ASSESSMENT_LOCKED"
   | "JUDGE_UNAVAILABLE"
   | "AI_UNAVAILABLE"
+  | "AI_BUSY"
   | "AI_INVALID_OUTPUT";
 
 export class ApiError extends Error {
