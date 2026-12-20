@@ -46,5 +46,6 @@
     "esbuild@0.25.12": true,
     "esbuild@0.28.2": true,
     "@prisma/client@6.19.3": true
-  }
+  },
+  "license": "UNLICENSED"
 }

@@ -191,3 +191,7 @@ Deployment (Vercel + Neon + Docker worker + optional Gemini): [docs/deployment.m
 The original yurt symbol is used unchanged (`apps/web/public/brand/original/`); the web-optimised
 copies are lossless trims of the originals (`npm run brand:prepare`). DalaOqu has its own typographic
 wordmark.
+
+## License
+
+Proprietary. © 2026 Amir Yermayan. All rights reserved. See [LICENSE](LICENSE).
