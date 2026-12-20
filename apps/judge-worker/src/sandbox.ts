@@ -1,4 +1,4 @@
-import { spawn } from "node:child_process";
+import { spawn, spawnSync } from "node:child_process";
 import { readFile } from "node:fs/promises";
 import path from "node:path";
 import { config } from "./config";
@@ -51,6 +51,18 @@ function localPath(): string {
  *
  * Unsafe local mode: plain child process + wall-clock timeout. Development only.
  */
+/**
+ * Kill every process owned by a sandbox UID. Runs `kill -9 -1` as that UID: it can
+ * only signal processes of the same user, i.e. exactly the leftovers of this slot.
+ */
+export function reapSandboxUser(identity: { uid: number; gid: number }): void {
+  try {
+    spawnSync("/bin/sh", ["-c", "kill -9 -1 2>/dev/null; exit 0"], { uid: identity.uid, gid: identity.gid, stdio: "ignore", timeout: 5000 });
+  } catch {
+    /* nothing to reap */
+  }
+}
+
 export async function runProcess(
   cmd: string,
   args: string[],
@@ -145,6 +157,11 @@ export async function runProcess(
       if (settled) return;
       settled = true;
       clearTimeout(timer);
+      // Programs may leave background processes (fork, setsid, daemons). Remove every
+      // process of this job's sandbox user so nothing outlives the run or touches the
+      // next job's files; then the whole process group as a fallback.
+      if (opts.identity) reapSandboxUser(opts.identity);
+      kill();
       const wallMs = Number((process.hrtime.bigint() - started) / 1_000_000n);
       let memoryKb: number | null = null;
       let cpuMs: number | null = null;
@@ -175,6 +192,15 @@ export async function runProcess(
     child.on("error", (e) => {
       err.push(Buffer.from(String(e.message)));
       void finish(null, null);
+    });
+    // When the main process exits, background children may still hold stdout open and
+    // delay "close": remove them right away so the run ends with its main process.
+    child.on("exit", () => {
+      setTimeout(() => {
+        if (settled) return;
+        if (opts.identity) reapSandboxUser(opts.identity);
+        kill();
+      }, 100);
     });
     child.on("close", (code, signal) => void finish(code, signal));
   });

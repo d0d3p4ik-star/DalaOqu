@@ -64,5 +64,27 @@ const uid = Number(r.tests?.[0]?.stdout.trim());
 if (expectSeparateUsers) ok("judged code runs as unprivileged uid", uid >= 20000, String(uid));
 else console.log(`INFO  judged code uid: ${uid}`);
 
+// background processes must not outlive their job
+r = await run("orphan", "PYTHON", "import os, time\nif os.fork() == 0:\n    os.setsid()\n    time.sleep(120)\n    os._exit(0)\nprint('parent done')\n");
+ok("job with a background child finishes normally", r.tests?.[0]?.status === "OK", r.tests?.[0]?.status);
+r = await run("survivors", "PYTHON", `
+import os
+def ppid(p):
+    return int([l for l in open(f'/proc/{p}/status') if l.startswith('PPid:')][0].split()[1])
+mine = set(); p = os.getpid()
+while p > 1:
+    mine.add(p); p = ppid(p)
+n = 0
+for pid in os.listdir('/proc'):
+    if not pid.isdigit() or int(pid) in mine: continue
+    try:
+        uid = int([l for l in open(f'/proc/{pid}/status') if l.startswith('Uid:')][0].split()[1])
+        if uid >= 20000: n += 1
+    except Exception: pass
+print(n)`);
+if (expectSeparateUsers) ok("no sandbox processes survive previous jobs", r.tests?.[0]?.stdout.trim() === "0", r.tests?.[0]?.stdout.trim());
+r = await run("after", "PYTHON", "print('fine')\n");
+ok("next job runs normally", r.tests?.[0]?.stdout.trim() === "fine");
+
 console.log(failed ? `\n${failed} check(s) failed` : "\nall checks passed");
 process.exit(failed ? 1 : 0);
