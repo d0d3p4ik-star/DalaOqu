@@ -10,8 +10,8 @@ EthioDeploy (https://ethiodeploy.com) — PaaS: подключаете GitHub, �
 | Dockerfile воркера | `apps/judge-worker/Dockerfile` (от корня репозитория) |
 | Контекст сборки | **корень репозитория** (Dockerfile копирует `packages/shared/src` и `apps/judge-worker/src`) |
 | Команда запуска | `node /app/server.js` (это `CMD` в Dockerfile; Start Command задавать не нужно) |
-| Порт | переменная `PORT` (EthioDeploy задаёт её сам; по умолчанию в образе 4100) |
-| Проверка здоровья | `GET /health` — без авторизации |
+| Порт | переменная `PORT`; по умолчанию в образе **3000** — это порт, на который EthioDeploy направляет трафик |
+| Проверка здоровья | `GET /health` и `GET /` — без авторизации, HTTP 200 + JSON |
 
 Локально тот же образ: `docker build -f apps/judge-worker/Dockerfile -t dalaoqu-judge .`
 
@@ -41,12 +41,19 @@ EthioDeploy (https://ethiodeploy.com) — PaaS: подключаете GitHub, �
    | `JUDGE_WORKER_SECRET` | из `.data/vercel-secrets.local.env` на вашем компьютере — то же значение, что в Vercel |
    | `JUDGE_CONCURRENCY` | `1` на тарифе Free (256 МБ), `2` на Pro |
 
-   `PORT` не задавайте — платформа ставит его сама, воркер слушает `0.0.0.0:$PORT`.
+   `PORT` не задавайте (или задайте `3000`). В переменных не должно быть `PORT=4100` или `JUDGE_PORT`. Воркер слушает `0.0.0.0:$PORT`.
 
 5. **Redeploy** (с очисткой кэша сборки, если есть такая опция). В логах должно появиться
-   `[worker] DalaOqu Judge Worker 1.0.0 on :3000 — sandbox=container`, а `https://<slug>.ethiodeploy.app/health`
+   `[worker] DalaOqu Judge Worker 1.0.0 on :3000 — sandbox=container` (именно **:3000**; `:4100` означает старый образ), а `https://<slug>.ethiodeploy.app/health`
    — вернуть `"status":"ok","sandbox":"container"`.
 6. Пришлите мне адрес — я пропишу `JUDGE_WORKER_URL` в Vercel и проверю отправку решений на сайте.
+
+### Сервис висит на «Waking up…» (503)
+
+Причина: контейнер слушал порт 4100, а EthioDeploy направляет трафик и проверку здоровья на порт 3000
+(«must listen on the `PORT` environment variable (3000)»). Кроме того, проверка по умолчанию идёт на `/`,
+где воркер отвечал 404. Исправлено: порт по умолчанию в образе — 3000, а `GET /` отвечает 200 как `/health`.
+Нужен redeploy, чтобы собрался новый образ.
 
 ### Ошибка `npm error enoent Could not read package.json: /app/package.json`
 

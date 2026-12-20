@@ -47,7 +47,8 @@ const server = http.createServer(async (req, res) => {
   const url = new URL(req.url ?? "/", "http://worker");
   const path = url.pathname;
   try {
-    if (req.method === "GET" && path === "/health") {
+    // "/" too: PaaS health checks (e.g. EthioDeploy) probe the root path by default
+    if ((req.method === "GET" || req.method === "HEAD") && (path === "/health" || path === "/")) {
       return send(res, 200, {
         status: "ok",
         version: config.version,

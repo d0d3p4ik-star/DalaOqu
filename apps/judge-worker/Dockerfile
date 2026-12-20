@@ -33,16 +33,16 @@ COPY --from=build /out/server.js /app/server.js
 # Safety net for hosts that run `npm start` instead of the image CMD
 # (e.g. a PaaS Start Command auto-filled for Node repositories).
 RUN printf '%s\n' '{"name":"dalaoqu-judge-worker","private":true,"scripts":{"start":"node /app/server.js"}}' > /app/package.json
-# PORT is set by PaaS hosts; 4100 is the default for docker compose.
+# PaaS hosts route to PORT (EthioDeploy: 3000). docker-compose sets PORT=4100 itself.
 ENV NODE_ENV=production \
-    PORT=4100 \
+    PORT=3000 \
     JUDGE_CONCURRENCY=2 \
     JUDGE_WORK_DIR=/tmp/judge \
     JUDGE_GPP_PATH=/usr/bin/g++ \
     JUDGE_PYTHON_PATH=/usr/bin/python3 \
     JUDGE_SANDBOX_UID_BASE=20000
-EXPOSE 4100
-HEALTHCHECK --interval=30s --timeout=5s --start-period=10s CMD node -e "fetch('http://127.0.0.1:'+(process.env.PORT||4100)+'/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"
+EXPOSE 3000
+HEALTHCHECK --interval=30s --timeout=5s --start-period=10s CMD node -e "fetch('http://127.0.0.1:'+(process.env.PORT||3000)+'/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"
 # The supervisor runs as root inside the container ONLY to switch judged programs to
 # unprivileged UIDs; docker-compose drops every other capability.
 CMD ["node", "/app/server.js"]

@@ -28,6 +28,15 @@ jobs:
       - name: Generate a throwaway secret
         run: echo "JUDGE_WORKER_SECRET=$(openssl rand -hex 32)" >> "$GITHUB_ENV"
 
+      # 0) image defaults only (no PORT given): must listen on 3000 and answer GET /
+      - name: Run with image defaults
+        run: |
+          docker run -d --name def -p 3005:3000 -e JUDGE_WORKER_SECRET dalaoqu-judge
+          sleep 4; docker logs def
+          docker logs def 2>&1 | grep -q "on :3000"
+          test "$(curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:3005/)" = 200
+          curl -sf http://127.0.0.1:3005/health
+
       # 1) like a PaaS that uses the image CMD and injects PORT
       - name: Run with image CMD and PORT=3000
         run: |
@@ -56,4 +65,4 @@ jobs:
 
       - name: Logs on failure
         if: failure()
-        run: for c in cmd npm hard; do echo "== $c"; docker logs $c 2>&1 | tail -40 || true; done
+        run: for c in def cmd npm hard; do echo "== $c"; docker logs $c 2>&1 | tail -40 || true; done

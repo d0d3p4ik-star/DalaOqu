@@ -33,6 +33,7 @@ services:
     restart: unless-stopped
     environment:
       JUDGE_WORKER_SECRET: ${JUDGE_WORKER_SECRET:?set JUDGE_WORKER_SECRET in .env}
+      PORT: "4100"
       JUDGE_CONCURRENCY: ${JUDGE_CONCURRENCY:-2}
     # Publish only on localhost; put a TLS reverse proxy in front when the web app
     # runs elsewhere (e.g. Vercel). Requests are authenticated with HMAC regardless.
