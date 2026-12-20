@@ -58,7 +58,7 @@ provide per-job user separation; the worker then logs a warning — do not use s
    | `JUDGE_WORKER_URL` | `https://judge.example.org` |
    | `JUDGE_WORKER_SECRET` | same value as on the worker |
    | `GEMINI_API_KEY` | optional (see §5) |
-   | `GEMINI_MODEL` | optional, default `gemini-2.5-flash` |
+   | `GEMINI_MODEL` | optional, default `gemini-3.8-flash` |
    | `SMTP_URL`, `MAIL_FROM` | optional, for password-reset e-mails |
 
 3. Deploy. The build runs `prisma generate` and `next build`.
