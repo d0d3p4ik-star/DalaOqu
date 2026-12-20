@@ -134,7 +134,7 @@ export function Switch({
       >
         <span
           className={cx(
-            "absolute top-[1px] size-4 rounded-full bg-white shadow-sm transition-transform",
+            "absolute left-0 top-[1px] size-4 rounded-full bg-white shadow-sm transition-transform",
             checked ? "translate-x-[17px]" : "translate-x-[1px]",
           )}
         />
