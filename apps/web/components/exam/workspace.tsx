@@ -62,7 +62,7 @@ export function ExamWorkspace({ state, offline, onCurrentChange, refresh }: { st
   const integrity = useIntegrity({ active: running, trackFocus: a.security.trackFocus, fullscreen: a.security.fullscreen });
   const remaining = useServerTimer(state.timer);
   // Left fullscreen during a running exam that requires it → blocking notice until the student returns.
-  const fullscreenLock = a.security.fullscreen && running && integrity.fullscreenSupported && integrity.fullscreenLost && !integrity.isFullscreen;
+  const fullscreenLock = a.security.fullscreen && running && integrity.fullscreenSupported && integrity.fullscreenLost && !integrity.isFullscreen && !confirmFinish;
   useEffect(() => {
     if (fullscreenLock) (document.activeElement as HTMLElement | null)?.blur?.(); // no typing behind the lock
   }, [fullscreenLock]);
@@ -454,6 +454,8 @@ export function ExamWorkspace({ state, offline, onCurrentChange, refresh }: { st
         onConfirm={async () => {
           try {
             await api("exam/finish", { body: {} });
+            integrity.clearNotice();
+            if (document.fullscreenElement) await document.exitFullscreen().catch(() => {});
             refresh();
           } catch (e) {
             toast(errText(e), "error");
@@ -515,6 +517,9 @@ export function ExamWorkspace({ state, offline, onCurrentChange, refresh }: { st
                 {t("exam.fullscreenLock.return")}
               </Button>
               <p className="mt-3 text-[12px] text-muted">{t("exam.fullscreenLock.note")}</p>
+              <Button variant="ghost" size="sm" className="mt-2" icon={<Flag className="size-3.5" />} onClick={() => setConfirmFinish(true)}>
+                {t("exam.fullscreenLock.finish")}
+              </Button>
             </motion.div>
           </motion.div>
         )}

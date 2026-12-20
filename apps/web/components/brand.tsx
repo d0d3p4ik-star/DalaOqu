@@ -5,7 +5,7 @@ import { cx } from "@/lib/format";
 /**
  * DalaOqu's own typographic wordmark. "Dala" in ink, "Oqu" (Kazakh: "to read /
  * to study") in the accent green. It is
- * intentionally independent from the Dala AI logo.
+ * paired with the yurt symbol in <BrandLogo>.
  */
 export function Wordmark({ className, href = "/", size = "md" }: { className?: string; href?: string | null; size?: "sm" | "md" | "lg" }) {
   const inner = (
@@ -32,29 +32,12 @@ export function Wordmark({ className, href = "/", size = "md" }: { className?: s
   );
 }
 
-/**
- * Original Dala AI artwork (from public/brand). Never redrawn; `multiply`
- * blending lets the white margin of the original file sit on tinted
- * backgrounds without altering the black mark.
- */
-export function DalaAiLogo({ height = 22, className }: { height?: number; className?: string }) {
+/** DalaOqu yurt symbol (from public/brand). `multiply` keeps the white margin invisible on tinted backgrounds. */
+export function BrandSymbol({ size = 18, className }: { size?: number; className?: string }) {
   return (
     <img
-      src="/brand/dala-ai-full.webp"
-      alt="Dala AI"
-      height={height}
-      style={{ height, width: "auto", mixBlendMode: "multiply" }}
-      className={cx("select-none", className)}
-      draggable={false}
-    />
-  );
-}
-
-export function DalaAiSymbol({ size = 18, className }: { size?: number; className?: string }) {
-  return (
-    <img
-      src="/brand/dala-ai-symbol.webp"
-      alt="Dala AI"
+      src="/brand/dalaoqu-symbol.webp"
+      alt="DalaOqu"
       style={{ height: size, width: "auto", mixBlendMode: "multiply" }}
       className={cx("select-none", className)}
       draggable={false}
@@ -62,8 +45,18 @@ export function DalaAiSymbol({ size = 18, className }: { size?: number; classNam
   );
 }
 
+/** Full DalaOqu logo: yurt symbol + wordmark. */
+export function BrandLogo({ height = 22, className }: { height?: number; className?: string }) {
+  return (
+    <span className={cx("inline-flex items-center gap-2", className)} style={{ height }}>
+      <BrandSymbol size={height} />
+      <Wordmark href={null} size={height >= 40 ? "lg" : "md"} />
+    </span>
+  );
+}
+
 /** Required attribution line. Kept verbatim in every language. */
-export const ATTRIBUTION = "Powered by Amir Yermayan • Dala AI";
+export const ATTRIBUTION = "Powered by Amir Yermayan • DalaOqu";
 export const CREATOR_INSTAGRAM = "https://www.instagram.com/amirisimus/";
 
 /** Attribution text with the creator's name linking to his Instagram. */
@@ -74,7 +67,7 @@ export function AttributionText({ className }: { className?: string }) {
       <a href={CREATOR_INSTAGRAM} target="_blank" rel="noopener noreferrer" className="underline-offset-2 hover:text-ink hover:underline">
         Amir Yermayan
       </a>{" "}
-      • Dala AI
+      • DalaOqu
     </span>
   );
 }
@@ -82,7 +75,7 @@ export function AttributionText({ className }: { className?: string }) {
 export function Attribution({ className, withSymbol = true }: { className?: string; withSymbol?: boolean }) {
   return (
     <span className={cx("inline-flex items-center gap-2 text-[12px] text-muted", className)}>
-      {withSymbol && <DalaAiSymbol size={14} className="opacity-80" />}
+      {withSymbol && <BrandSymbol size={14} className="opacity-80" />}
       <AttributionText />
     </span>
   );

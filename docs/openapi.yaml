@@ -3,7 +3,7 @@ info:
   title: DalaOqu REST API
   version: 1.0.0
   description: |
-    DalaOqu — multi-school programming examination platform. Powered by Amir Yermayan • Dala AI.
+    DalaOqu — multi-school programming examination platform. Powered by Amir Yermayan • DalaOqu.
 
     All responses use a JSON envelope: `{ "success": true, "data": ... }` or
     `{ "success": false, "error": { "code", "message", "details" } }` (see docs/api/errors.md).
@@ -2230,7 +2230,7 @@ components:
       type: object
       required: [type]
       properties:
-        type: { enum: [TAB_HIDDEN, WINDOW_BLUR, FULLSCREEN_EXIT, FULLSCREEN_DECLINED, PASTE_LARGE] }
+        type: { enum: [TAB_HIDDEN, WINDOW_BLUR, FULLSCREEN_EXIT, FULLSCREEN_DECLINED, PASTE_LARGE, TAB_RETURNED, WINDOW_RETURNED, FULLSCREEN_RETURNED] }
         durationMs: { type: integer }
         clientTimestamp: { type: string, format: date-time, description: "Informational only; the server timestamp is authoritative" }
     RunRequest:

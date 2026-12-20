@@ -2,7 +2,7 @@ import Link from "next/link";
 import { getT } from "@/lib/i18n/server";
 import { getSessionUser } from "@/lib/server/session";
 import { homeFor } from "@/lib/server/users";
-import { Wordmark, DalaAiLogo, AttributionText } from "@/components/brand";
+import { Wordmark, BrandSymbol, AttributionText } from "@/components/brand";
 import { LocaleSwitch } from "@/components/locale-switch";
 import { ButtonLink } from "@/components/ui/button";
 
@@ -46,7 +46,7 @@ export default async function PublicLayout({ children }: { children: React.React
             <Wordmark />
             <p className="mt-3 max-w-sm text-[13px] leading-relaxed text-muted">{t("public.footer.tagline")}</p>
             <div className="mt-6 flex items-center gap-3">
-              <DalaAiLogo height={26} />
+              <BrandSymbol size={26} />
             </div>
             <p className="mt-3 text-[12.5px] text-muted"><AttributionText /></p>
           </div>

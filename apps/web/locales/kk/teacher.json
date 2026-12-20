@@ -414,12 +414,20 @@
       "sec": "с",
       "history": "Жіберілімдер",
       "event": {
-        "TAB_HIDDEN": "Басқа қойындыға ауысу",
-        "WINDOW_BLUR": "Терезе фокусты жоғалтты",
-        "FULLSCREEN_EXIT": "Толық экраннан шығу",
+        "TAB_HIDDEN": "Басқа қойындыға өтті",
+        "WINDOW_BLUR": "Басқа бағдарламаға өтті",
+        "FULLSCREEN_EXIT": "Толық экран режимінен шықты",
         "FULLSCREEN_DECLINED": "Толық экраннан бас тарту",
-        "PASTE_LARGE": "Мәтіннің үлкен үзіндісін кірістіру"
-      }
+        "PASTE_LARGE": "Мәтіннің үлкен үзіндісін кірістіру",
+        "TAB_RETURNED": "Емтихан қойындысына оралды",
+        "WINDOW_RETURNED": "Емтихан терезесіне оралды",
+        "FULLSCREEN_RETURNED": "Толық экран режиміне оралды"
+      },
+      "notifyJoined": "{name} емтиханға қосылды",
+      "notifyLeft": "{name} емтиханнан шықты: {event}",
+      "notifyReturned": "{name} емтиханға оралды",
+      "awayNow": "емтиханнан тыс",
+      "awayFor": "болмады"
     },
     "submissions": {
       "title": "Жіберілімдер",

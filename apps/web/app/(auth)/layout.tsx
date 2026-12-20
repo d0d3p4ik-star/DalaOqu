@@ -1,4 +1,4 @@
-import { Wordmark, DalaAiLogo, AttributionText } from "@/components/brand";
+import { Wordmark, BrandSymbol, AttributionText } from "@/components/brand";
 import { LocaleSwitch } from "@/components/locale-switch";
 import { getT } from "@/lib/i18n/server";
 
@@ -36,7 +36,7 @@ export default async function AuthLayout({ children }: { children: React.ReactNo
         </div>
         <div className="relative flex items-end justify-between gap-6">
           <div className="text-[12.5px] text-muted"><AttributionText /></div>
-          <DalaAiLogo height={26} />
+          <BrandSymbol size={26} />
         </div>
       </aside>
     </div>

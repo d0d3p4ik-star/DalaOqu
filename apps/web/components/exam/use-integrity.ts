@@ -2,7 +2,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { api } from "@/lib/client/api";
 
-type EventType = "TAB_HIDDEN" | "WINDOW_BLUR" | "FULLSCREEN_EXIT" | "FULLSCREEN_DECLINED" | "PASTE_LARGE";
+type EventType = "TAB_HIDDEN" | "WINDOW_BLUR" | "FULLSCREEN_EXIT" | "FULLSCREEN_DECLINED" | "PASTE_LARGE" | "TAB_RETURNED" | "WINDOW_RETURNED" | "FULLSCREEN_RETURNED";
 
 export interface IntegrityNotice {
   level: number;
@@ -22,6 +22,8 @@ export function useIntegrity(opts: { active: boolean; trackFocus: boolean; fulls
   const fsRef = useRef(false);
   const hiddenAt = useRef<number | null>(null);
   const blurAt = useRef<number | null>(null);
+  const blurReported = useRef(false);
+  const fsLostAt = useRef<number | null>(null);
   const activeRef = useRef(opts.active);
   activeRef.current = opts.active && opts.trackFocus;
 
@@ -31,37 +33,58 @@ export function useIntegrity(opts: { active: boolean; trackFocus: boolean; fulls
       const r = await api<{ recorded: boolean; level: number }>("exam/violations", {
         body: { type, durationMs: durationMs != null ? Math.round(durationMs) : undefined, clientTimestamp: new Date().toISOString() },
       });
-      if (r.recorded) setNotice({ level: r.level, type });
+      if (r.recorded && r.level > 0) setNotice({ level: r.level, type });
     } catch {
       /* offline: the observation is lost, never block the student */
     }
   }, []);
 
   useEffect(() => {
+    // Leaving is reported the moment it happens (the teacher sees it live); returning is reported with the time away.
     const onVisibility = () => {
-      if (document.visibilityState === "hidden") hiddenAt.current = Date.now();
-      else if (hiddenAt.current) {
+      if (document.visibilityState === "hidden") {
+        if (hiddenAt.current == null) {
+          hiddenAt.current = Date.now();
+          report("TAB_HIDDEN");
+        }
+      } else if (hiddenAt.current != null) {
         const d = Date.now() - hiddenAt.current;
         hiddenAt.current = null;
-        if (d > 800) report("TAB_HIDDEN", d);
+        report("TAB_RETURNED", d);
       }
     };
+    // Window blur (another program in front) — only after 2 s, to ignore clicks on browser UI.
+    let blurTimer: ReturnType<typeof setTimeout> | null = null;
     const onBlur = () => {
-      if (document.visibilityState === "visible") blurAt.current = Date.now();
+      if (document.visibilityState !== "visible" || blurAt.current != null) return;
+      blurAt.current = Date.now();
+      blurReported.current = false;
+      blurTimer = setTimeout(() => {
+        if (blurAt.current != null && document.visibilityState === "visible" && !document.hasFocus()) {
+          blurReported.current = true;
+          report("WINDOW_BLUR");
+        }
+      }, 2000);
     };
     const onFocus = () => {
-      if (blurAt.current) {
+      if (blurTimer) clearTimeout(blurTimer);
+      if (blurAt.current != null) {
         const d = Date.now() - blurAt.current;
         blurAt.current = null;
-        // short blurs happen when clicking browser UI or dev tools prompts; ignore under 2 s
-        if (d > 2000 && document.visibilityState === "visible") report("WINDOW_BLUR", d);
+        if (blurReported.current) report("WINDOW_RETURNED", d);
+        blurReported.current = false;
       }
     };
     const onFs = () => {
       const fs = !!document.fullscreenElement;
       if (fsRef.current && !fs && opts.fullscreen) {
         report("FULLSCREEN_EXIT");
+        fsLostAt.current = Date.now();
         setFullscreenLost(true);
+      }
+      if (fs && fsLostAt.current != null) {
+        report("FULLSCREEN_RETURNED", Date.now() - fsLostAt.current);
+        fsLostAt.current = null;
       }
       if (fs) setFullscreenLost(false);
       fsRef.current = fs;
@@ -76,6 +99,7 @@ export function useIntegrity(opts: { active: boolean; trackFocus: boolean; fulls
       window.removeEventListener("blur", onBlur);
       window.removeEventListener("focus", onFocus);
       document.removeEventListener("fullscreenchange", onFs);
+      if (blurTimer) clearTimeout(blurTimer);
     };
   }, [report, opts.fullscreen]);
 
@@ -87,7 +111,14 @@ export function useIntegrity(opts: { active: boolean; trackFocus: boolean; fulls
       return false;
     }
   }, []);
-  const declineFullscreen = useCallback(() => report("FULLSCREEN_DECLINED"), [report]);
+  /** Declining is recorded once per prompt (the dialog's button and its close handler both call this). */
+  const declinedRef = useRef(false);
+  const declineFullscreen = useCallback(() => {
+    if (declinedRef.current) return;
+    declinedRef.current = true;
+    setTimeout(() => (declinedRef.current = false), 1500);
+    report("FULLSCREEN_DECLINED");
+  }, [report]);
   /** Large pastes into the editor are recorded (an observation, e.g. code from outside the exam). */
   const reportPaste = useCallback((chars: number) => {
     if (chars >= 200) report("PASTE_LARGE");

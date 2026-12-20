@@ -4,7 +4,7 @@
 automatic judging in an isolated worker, server-authoritative timers, Codeforces-style submission
 monitoring, analytics, Russian and Kazakh interface.
 
-Powered by Amir Yermayan • Dala AI
+Powered by Amir Yermayan • DalaOqu
 
 ---
 
@@ -49,7 +49,7 @@ apps/
     lib/server/           auth, RBAC, sessions, rate limits, audit, domain services, judge client, Gemini
     components/           UI kit, exam IDE, teacher components, public site
     locales/{ru,kk}/      complete Russian (default) and Kazakh dictionaries
-    public/brand/         original Dala AI logo files (unchanged originals in brand/original/)
+    public/brand/         DalaOqu yurt symbol (unchanged original in brand/original/)
   judge-worker/           HMAC-authenticated execution service + Dockerfile
 packages/
   database/               Prisma schema, migrations (custom SQL: single Super Admin, append-only audit)
@@ -149,7 +149,7 @@ Deployment (Vercel + Neon + Docker worker + optional Gemini): [docs/deployment.m
 * Results ranking, analytics (assessment, class, student, topics, compile errors, distributions),
   similarity indicator for teacher review.
 * Public website (12-section landing, features, how it works, about, privacy, terms) with the
-  required attribution and the original Dala AI logo.
+  required attribution and the DalaOqu yurt symbol.
 * Complete Russian and Kazakh localisation (key parity enforced by tests).
 * REST API `/api/v1` (119 operations) and OpenAPI 3.1 documentation of every implemented endpoint.
 
@@ -188,6 +188,6 @@ Deployment (Vercel + Neon + Docker worker + optional Gemini): [docs/deployment.m
 
 ## Brand
 
-The original Dala AI logo files are used unchanged (`apps/web/public/brand/original/`); the web-optimised
+The original yurt symbol is used unchanged (`apps/web/public/brand/original/`); the web-optimised
 copies are lossless trims of the originals (`npm run brand:prepare`). DalaOqu has its own typographic
 wordmark.

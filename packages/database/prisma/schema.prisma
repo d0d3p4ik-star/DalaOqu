@@ -146,6 +146,9 @@ enum ViolationType {
   FULLSCREEN_EXIT
   FULLSCREEN_DECLINED
   PASTE_LARGE
+  TAB_RETURNED
+  WINDOW_RETURNED
+  FULLSCREEN_RETURNED
 }
 
 // ───────────────────────── Identity & access ─────────────────────────

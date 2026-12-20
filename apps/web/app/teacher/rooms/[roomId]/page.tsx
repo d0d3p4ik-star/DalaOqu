@@ -56,6 +56,7 @@ interface Participant {
   pending: number;
   violationCount: number;
   flagged: boolean;
+  away: { type: string; since: string } | null;
   problems: PCell[];
 }
 interface FeedItem {
@@ -92,16 +93,22 @@ export default function LiveRoomPage({ params }: { params: Promise<{ roomId: str
     if (qrOpen && inviteUrl) QRCode.toDataURL(inviteUrl, { margin: 1, width: 320, color: { dark: "#171A18", light: "#FFFFFF" } }).then(setQr);
   }, [qrOpen, inviteUrl]);
 
-  // teacher notifications: integrity observations crossing the review threshold, new participants
-  const seen = useRef<Map<string, number> | null>(null);
+  // teacher notifications: student joined, left the exam (red), came back (green), many events
+  const seen = useRef<Map<string, { count: number; away: boolean }> | null>(null);
   useEffect(() => {
     if (!parts) return;
     const prev = seen.current;
-    const next = new Map(parts.participants.map((p) => [p.id, p.violationCount]));
+    const next = new Map(parts.participants.map((p) => [p.id, { count: p.violationCount, away: !!p.away }]));
     if (prev) {
       for (const p of parts.participants) {
-        const before = prev.get(p.id) ?? 0;
-        if (p.violationCount > before && p.violationCount >= 3) toast(t("teacher.rooms.notifyViolations", { name: p.displayName, count: p.violationCount }), "info");
+        const before = prev.get(p.id);
+        if (!before) {
+          toast(t("teacher.rooms.notifyJoined", { name: p.displayName }), "info");
+          continue;
+        }
+        if (p.away && !before.away) toast(t("teacher.rooms.notifyLeft", { name: p.displayName, event: t(`teacher.rooms.event.${p.away.type}`) }), "error");
+        else if (!p.away && before.away) toast(t("teacher.rooms.notifyReturned", { name: p.displayName }), "success");
+        if (p.violationCount > before.count && p.violationCount >= 3 && p.violationCount % 3 === 0) toast(t("teacher.rooms.notifyViolations", { name: p.displayName, count: p.violationCount }), "info");
       }
     }
     seen.current = next;
@@ -235,13 +242,20 @@ export default function LiveRoomPage({ params }: { params: Promise<{ roomId: str
                       <Td align="right" className="font-semibold tnum">{p.totalPoints}</Td>
                       <Td align="right" className="text-ink-2 tnum">{p.submissions}</Td>
                       <Td align="center">
-                        {p.flagged ? (
-                          <Badge tone="warning"><Flag className="size-3" />{p.violationCount}</Badge>
-                        ) : p.violationCount > 0 ? (
-                          <span className="text-[12.5px] text-muted tnum">{p.violationCount}</span>
-                        ) : (
-                          <CircleCheck className="mx-auto size-3.5 text-line-strong" />
-                        )}
+                        <span className="inline-flex items-center justify-center gap-1">
+                          {p.away && (
+                            <span title={`${t(`teacher.rooms.event.${p.away.type}`)} · ${fmtTime(p.away.since, locale)}`}>
+                              <Badge tone="error"><Flag className="size-3 fill-current" />{t("teacher.rooms.awayNow")}</Badge>
+                            </span>
+                          )}
+                          {p.flagged ? (
+                            <Badge tone="warning"><Flag className="size-3" />{p.violationCount}</Badge>
+                          ) : p.violationCount > 0 ? (
+                            <span className="text-[12.5px] text-muted tnum">{p.violationCount}</span>
+                          ) : !p.away ? (
+                            <CircleCheck className="mx-auto size-3.5 text-line-strong" />
+                          ) : null}
+                        </span>
                       </Td>
                     </Tr>
                   ))}
@@ -388,7 +402,22 @@ function ParticipantDrawer({ roomId, participantId, onClose }: { roomId: string;
                     <ul className="space-y-1 text-[13px]">
                       {data.violations.map((v) => (
                         <li key={v.id} className="flex justify-between gap-2">
-                          <span>{t(`teacher.rooms.event.${v.type}`)}{v.durationMs ? ` · ${Math.round(v.durationMs / 1000)} ${t("teacher.rooms.sec")}` : ""}</span>
+                          <span className="flex items-start gap-1.5">
+                            <Flag
+                              className={cx(
+                                "mt-[3px] size-3.5 shrink-0",
+                                ["TAB_HIDDEN", "WINDOW_BLUR", "FULLSCREEN_EXIT"].includes(v.type)
+                                  ? "fill-current text-error"
+                                  : v.type.endsWith("_RETURNED")
+                                    ? "text-success"
+                                    : "text-warning",
+                              )}
+                            />
+                            <span>
+                              {t(`teacher.rooms.event.${v.type}`)}
+                              {v.durationMs ? ` · ${v.type.endsWith("_RETURNED") ? t("teacher.rooms.awayFor") + " " : ""}${Math.round(v.durationMs / 1000)} ${t("teacher.rooms.sec")}` : ""}
+                            </span>
+                          </span>
                           <span className="text-muted tnum">{fmtTime(v.createdAt, locale)}</span>
                         </li>
                       ))}

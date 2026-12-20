@@ -2,7 +2,7 @@
   "name": "dalaoqu",
   "version": "1.0.0",
   "private": true,
-  "description": "DalaOqu — multi-school programming examination and assessment platform. Powered by Amir Yermayan • Dala AI",
+  "description": "DalaOqu — multi-school programming examination and assessment platform. Powered by Amir Yermayan • DalaOqu",
   "workspaces": [
     "apps/*",
     "packages/*"

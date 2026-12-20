@@ -12,7 +12,7 @@ export const metadata: Metadata = {
   description: "DalaOqu — programming examinations and automatic code assessment for schools.",
   applicationName: "DalaOqu",
   authors: [{ name: "Amir Yermayan" }],
-  creator: "Amir Yermayan • Dala AI",
+  creator: "Amir Yermayan • DalaOqu",
 };
 
 export const viewport: Viewport = { themeColor: "#F5F5F1" };

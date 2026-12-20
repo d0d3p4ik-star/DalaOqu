@@ -1,5 +1,5 @@
 import { getT } from "@/lib/i18n/server";
-import { AttributionText, CREATOR_INSTAGRAM, DalaAiLogo, Wordmark } from "@/components/brand";
+import { AttributionText, CREATOR_INSTAGRAM, BrandLogo, Wordmark } from "@/components/brand";
 import { DocList, DocPage, DocSection } from "@/components/public/doc-page";
 
 export async function generateMetadata() {
@@ -30,7 +30,7 @@ export default async function AboutPage() {
             </a>
             <p className="mt-1 text-[13px] text-muted"><AttributionText /></p>
           </div>
-          <DalaAiLogo height={44} />
+          <BrandLogo height={44} />
         </div>
       </section>
     </DocPage>

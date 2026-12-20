@@ -80,9 +80,12 @@ export function serializeTeacherRoom(room: TeacherRoom) {
   };
 }
 
+const LEAVE_TYPES = ["TAB_HIDDEN", "WINDOW_BLUR", "FULLSCREEN_EXIT"] as const;
+const RETURN_TYPES = ["TAB_RETURNED", "WINDOW_RETURNED", "FULLSCREEN_RETURNED"] as const;
+
 /** Live participant table for the teacher monitor. */
 export async function participantsOverview(roomId: string) {
-  const [participants, subStats] = await Promise.all([
+  const [participants, subStats, lastMoves] = await Promise.all([
     prisma.roomParticipant.findMany({
       where: { roomId },
       orderBy: { number: "asc" },
@@ -96,7 +99,19 @@ export async function participantsOverview(roomId: string) {
       where: { roomId, attemptRefunded: false },
       _count: true,
     }),
+    // latest leave/return event per participant → "currently away from the exam"
+    prisma.violationLog.findMany({
+      where: { roomId, type: { in: [...LEAVE_TYPES, ...RETURN_TYPES] } },
+      orderBy: { createdAt: "desc" },
+      distinct: ["participantId"],
+      select: { participantId: true, type: true, createdAt: true },
+    }),
   ]);
+  const away = new Map(
+    lastMoves
+      .filter((m) => (LEAVE_TYPES as readonly string[]).includes(m.type))
+      .map((m) => [m.participantId, { type: m.type as string, since: m.createdAt }]),
+  );
   const now = Date.now();
   const counts = new Map<string, { total: number; accepted: number; failed: number; pending: number }>();
   for (const s of subStats) {
@@ -131,6 +146,7 @@ export async function participantsOverview(roomId: string) {
       pending: c.pending,
       violationCount: p.violationCount,
       flagged: p.flagged,
+      away: p.status === "ACTIVE" ? (away.get(p.id) ?? null) : null,
       problems: order.map((apId) => {
         const s = p.states.find((x) => x.assessmentProblemId === apId);
         return { assessmentProblemId: apId, attempts: s?.attemptsUsed ?? 0, solved: !!s?.solved, points: s?.points ?? 0, lastVerdict: s?.lastVerdict ?? null, pending: !!s?.pendingSubmissionId };
