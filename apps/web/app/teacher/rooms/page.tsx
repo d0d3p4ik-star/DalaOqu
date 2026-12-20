@@ -1,9 +1,13 @@
 "use client";
 import { useState } from "react";
 import { useRouter } from "next/navigation";
-import { MonitorPlay } from "lucide-react";
+import { MonitorPlay, Trash2 } from "lucide-react";
 import { Card } from "@/components/ui/card";
-import { ButtonLink } from "@/components/ui/button";
+import { Button, ButtonLink } from "@/components/ui/button";
+import { ConfirmDialog } from "@/components/ui/confirm";
+import { useToast } from "@/components/ui/toast";
+import { api } from "@/lib/client/api";
+import { useErrorText } from "@/lib/client/hooks";
 import { Badge, StatusBadge } from "@/components/ui/badge";
 import { EmptyState, LoadingBlock, PageHeader, Tabs } from "@/components/ui/misc";
 import { Table, THead, Th, Tr, Td } from "@/components/ui/table";
@@ -28,7 +32,11 @@ export default function RoomsPage() {
   const { t, locale } = useI18n();
   const router = useRouter();
   const [tab, setTab] = useState<"active" | "ended">("active");
-  const { data } = useApi<Row[]>(`rooms?status=${tab}`, { pollMs: tab === "active" ? 5000 : undefined });
+  const { data, reload } = useApi<Row[]>(`rooms?status=${tab}`, { pollMs: tab === "active" ? 5000 : undefined });
+  const [toDelete, setToDelete] = useState<Row | null>(null);
+  const toast = useToast();
+  const errText = useErrorText();
+  const deletable = (r: Row) => r.status === "ENDED" || (r.status === "WAITING" && r.participants === 0);
 
   return (
     <div>
@@ -54,6 +62,7 @@ export default function RoomsPage() {
                 <Th align="right">{t("teacher.rooms.participants")}</Th>
                 <Th align="right">{t("nav.submissions")}</Th>
                 <Th>{t("common.createdAt")}</Th>
+                <Th />
               </tr>
             </THead>
             <tbody>
@@ -71,12 +80,45 @@ export default function RoomsPage() {
                   <Td align="right" className="tnum">{r.participants}</Td>
                   <Td align="right" className="tnum">{r.submissions}</Td>
                   <Td className="text-ink-2">{fmtDateTime(r.createdAt, locale)}</Td>
+                  <Td align="right">
+                    {deletable(r) && (
+                      <Button
+                        size="sm"
+                        variant="ghost"
+                        icon={<Trash2 className="size-3.5" />}
+                        aria-label={t("teacher.rooms.delete")}
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          setToDelete(r);
+                        }}
+                      />
+                    )}
+                  </Td>
                 </Tr>
               ))}
             </tbody>
           </Table>
         )}
       </Card>
+      <ConfirmDialog
+        open={!!toDelete}
+        onClose={() => setToDelete(null)}
+        onConfirm={async () => {
+          if (!toDelete) return;
+          try {
+            await api(`rooms/${toDelete.id}`, { method: "DELETE" });
+            toast(t("teacher.rooms.deleted", { code: toDelete.code }));
+            reload();
+          } catch (e) {
+            toast(errText(e), "error");
+          }
+          setToDelete(null);
+        }}
+        title={t("teacher.rooms.deleteTitle", { code: toDelete?.code ?? "" })}
+        text={t("teacher.rooms.deleteText", { participants: toDelete?.participants ?? 0, submissions: toDelete?.submissions ?? 0 })}
+        confirmLabel={t("teacher.rooms.delete")}
+        danger
+      />
     </div>
   );
 }

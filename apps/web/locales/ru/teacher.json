@@ -48,7 +48,8 @@
       "room_participant_joined": "Подключился участник №{number}",
       "room_participant_left": "Участник №{number} вышел",
       "room_participant_rejoined": "Участник №{number} переподключился",
-      "teacher_joined": "Вы присоединились к школе"
+      "teacher_joined": "Вы присоединились к школе",
+      "room_deleted": "Удалена комната {code}"
     },
     "judge": {
       "online": "Проверка работает",
@@ -427,7 +428,11 @@
       "notifyLeft": "{name} вышел(-ла) из экзамена: {event}",
       "notifyReturned": "{name} вернулся(-ась) в экзамен",
       "awayNow": "вне экзамена",
-      "awayFor": "отсутствовал(а)"
+      "awayFor": "отсутствовал(а)",
+      "delete": "Удалить комнату",
+      "deleteTitle": "Удалить комнату {code}?",
+      "deleteText": "Будут безвозвратно удалены участники ({participants}), их посылки ({submissions}) и результаты этой комнаты. Работа и задачи останутся — можно открыть новую комнату.",
+      "deleted": "Комната {code} удалена"
     },
     "submissions": {
       "title": "Посылки",

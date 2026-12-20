@@ -1,9 +1,10 @@
 "use client";
 import { use, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import QRCode from "qrcode";
 import { AnimatePresence, motion } from "framer-motion";
-import { CircleCheck, Flag, Pause, Play, QrCode, Square, Users, X } from "lucide-react";
+import { CircleCheck, Flag, Pause, Play, QrCode, Square, Trash2, Users, X } from "lucide-react";
 import type { VerdictCode } from "@dalaoqu/shared";
 import { Card, CardHeader } from "@/components/ui/card";
 import { Button, ButtonLink } from "@/components/ui/button";
@@ -15,7 +16,7 @@ import { Table, THead, Th, Tr, Td } from "@/components/ui/table";
 import { useToast } from "@/components/ui/toast";
 import { JudgeStatus } from "@/components/teacher/judge-status";
 import { api } from "@/lib/client/api";
-import { useAction, useApi } from "@/lib/client/hooks";
+import { useAction, useApi, useErrorText } from "@/lib/client/hooks";
 import { useServerTimer, type TimerView } from "@/lib/client/timer";
 import { useI18n } from "@/lib/i18n/client";
 import { cx, fmtDuration, fmtTime } from "@/lib/format";
@@ -27,6 +28,7 @@ interface Room {
   scheduledStartAt: string | null;
   timer: TimerView | null;
   participantCount: number;
+  submissionCount: number;
   assessment: { id: string; title: string; language: string; mode: string; durationMinutes: number; maxScore: number; attemptsPerProblem: number | null; leaderboard: string; teacher: string };
   problems: { id: string; label: string; title: string; points: number }[];
 }
@@ -80,6 +82,10 @@ export default function LiveRoomPage({ params }: { params: Promise<{ roomId: str
   const { data: parts } = useApi<{ status: string; timer: TimerView | null; participants: Participant[] }>(`rooms/${roomId}/participants`, { pollMs: live ? 2500 : undefined });
   const { data: feed } = useApi<{ items: FeedItem[] }>(room ? `assessments/${room.assessment.id}/submissions?roomId=${roomId}&take=25` : null, { pollMs: live ? 3000 : undefined });
   const [confirmEnd, setConfirmEnd] = useState(false);
+  const [confirmDelete, setConfirmDelete] = useState(false);
+  const [deleting, setDeleting] = useState(false);
+  const router = useRouter();
+  const errText = useErrorText();
   const [qrOpen, setQrOpen] = useState(false);
   const [qr, setQr] = useState<string | null>(null);
   const [selected, setSelected] = useState<string | null>(null);
@@ -171,6 +177,7 @@ export default function LiveRoomPage({ params }: { params: Promise<{ roomId: str
             {status === "PAUSED" && <Button icon={<Play className="size-4" />} loading={act.busy} onClick={() => control("resume")}>{t("teacher.rooms.resume")}</Button>}
             {status !== "ENDED" && <Button variant="danger" icon={<Square className="size-4" />} onClick={() => setConfirmEnd(true)}>{t("teacher.rooms.end")}</Button>}
             {status === "ENDED" && <ButtonLink href={`/teacher/results/${room.assessment.id}?room=${room.id}`}>{t("teacher.rooms.viewResults")}</ButtonLink>}
+            {status === "ENDED" && <Button variant="secondary" icon={<Trash2 className="size-4" />} onClick={() => setConfirmDelete(true)}>{t("teacher.rooms.delete")}</Button>}
           </div>
         </Card>
         <Card className="px-5 py-4">
@@ -312,6 +319,27 @@ export default function LiveRoomPage({ params }: { params: Promise<{ roomId: str
         danger
         busy={act.busy}
         onConfirm={() => control("end")}
+      />
+      <ConfirmDialog
+        open={confirmDelete}
+        onClose={() => setConfirmDelete(false)}
+        title={t("teacher.rooms.deleteTitle", { code: room.code })}
+        text={t("teacher.rooms.deleteText", { participants: room.participantCount, submissions: room.submissionCount })}
+        confirmLabel={t("teacher.rooms.delete")}
+        danger
+        busy={deleting}
+        onConfirm={async () => {
+          setDeleting(true);
+          try {
+            await api(`rooms/${room.id}`, { method: "DELETE" });
+            toast(t("teacher.rooms.deleted", { code: room.code }));
+            router.replace("/teacher/rooms");
+          } catch (e) {
+            toast(errText(e), "error");
+            setDeleting(false);
+            setConfirmDelete(false);
+          }
+        }}
       />
     </div>
   );

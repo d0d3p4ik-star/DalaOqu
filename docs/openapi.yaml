@@ -1410,6 +1410,17 @@ paths:
         '404': { $ref: '#/components/responses/Error' }
         '409': { $ref: '#/components/responses/Error' }
         '422': { $ref: '#/components/responses/Error' }
+    delete:
+      tags: ["Rooms"]
+      summary: "Permanently delete a finished room with its participants, submissions and results."
+      description: "Authorization: TEACHER (owner). Only ENDED rooms, or WAITING rooms nobody joined; otherwise 409 ROOM_ACTIVE. The assessment and its problems are kept."
+      security: [{ sessionCookie: [] }]
+      responses:
+        '204': { description: "Deleted" }
+        '401': { $ref: '#/components/responses/Error' }
+        '403': { $ref: '#/components/responses/Error' }
+        '404': { $ref: '#/components/responses/Error' }
+        '409': { $ref: '#/components/responses/Error' }
         '429': { $ref: '#/components/responses/Error' }
   /rooms/{roomId}/status:
     parameters:

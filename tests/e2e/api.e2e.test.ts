@@ -638,6 +638,38 @@ describe("school deletion", () => {
   });
 });
 
+describe("room deletion", () => {
+  it("only an ended room can be deleted, by its own teacher; data goes, the assessment stays", async () => {
+    const open = await prisma.room.findFirst({ where: { assessmentId: st.asmt, status: { not: "ENDED" } } });
+    if (open) await tA.post(`rooms/${open.id}/end`);
+    const room = (await tA.post("rooms", { assessmentId: st.asmt })).body.data;
+    const stu = new Client("student-roomdel");
+    await stu.post(`rooms/${room.code}/join`, { displayName: "Room Del Student" });
+    await tA.post(`rooms/${room.id}/start`);
+    const ap = (await stu.get("exam/problems")).body.data[0].assessmentProblemId;
+    const sub = await stu.post("submissions/submit", { assessmentProblemId: ap, language: "PYTHON", source: REF_PY, idempotencyKey: uid() + uid() });
+    await verdictOf(stu, sub.body.data.id);
+    await stu.post("exam/violations", { type: "TAB_HIDDEN" });
+    await stu.post("exam/violations", { type: "TAB_RETURNED", durationMs: 3000 });
+
+    // a running exam cannot be deleted; students cannot delete rooms
+    const running = await tA.req("DELETE", `rooms/${room.id}`);
+    expect(running.status).toBe(409);
+    expect(running.body.error.code).toBe("ROOM_ACTIVE");
+    expect((await stu.req("DELETE", `rooms/${room.id}`)).status).toBe(401);
+
+    await tA.post(`rooms/${room.id}/end`);
+    expect((await tA.req("DELETE", `rooms/${room.id}`)).status).toBe(204);
+    expect(await prisma.room.findUnique({ where: { id: room.id } })).toBeNull();
+    expect(await prisma.roomParticipant.count({ where: { roomId: room.id } })).toBe(0);
+    expect(await prisma.submission.count({ where: { roomId: room.id } })).toBe(0);
+    expect(await prisma.assessmentResult.count({ where: { roomId: room.id } })).toBe(0);
+    expect(await prisma.violationLog.count({ where: { roomId: room.id } })).toBe(0);
+    expect((await tA.get(`assessments/${st.asmt}`)).status).toBe(200);
+    expect((await tA.get(`rooms/${room.id}`)).status).toBe(404);
+  });
+});
+
 describe("optional services", () => {
   it("Gemini unavailable → clear error, manual creation unaffected", async () => {
     const s = await tA.get("ai/status");

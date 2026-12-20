@@ -48,7 +48,8 @@
       "room_participant_joined": "№{number} қатысушы қосылды",
       "room_participant_left": "№{number} қатысушы шықты",
       "room_participant_rejoined": "№{number} қатысушы қайта қосылды",
-      "teacher_joined": "Сіз мектепке қосылдыңыз"
+      "teacher_joined": "Сіз мектепке қосылдыңыз",
+      "room_deleted": "{code} бөлмесі жойылды"
     },
     "judge": {
       "online": "Тексеру жұмыс істеп тұр",
@@ -427,7 +428,11 @@
       "notifyLeft": "{name} емтиханнан шықты: {event}",
       "notifyReturned": "{name} емтиханға оралды",
       "awayNow": "емтиханнан тыс",
-      "awayFor": "болмады"
+      "awayFor": "болмады",
+      "delete": "Бөлмені жою",
+      "deleteTitle": "{code} бөлмесін жою керек пе?",
+      "deleteText": "Қатысушылар ({participants}), олардың жіберілімдері ({submissions}) және осы бөлменің нәтижелері қайтарылмастай жойылады. Жұмыс пен есептер сақталады — жаңа бөлме ашуға болады.",
+      "deleted": "{code} бөлмесі жойылды"
     },
     "submissions": {
       "title": "Жіберілімдер",
