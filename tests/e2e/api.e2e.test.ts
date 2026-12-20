@@ -2,7 +2,8 @@
  * End-to-end HTTP tests against an isolated stack started by scripts/run-e2e.mjs
  * (fresh PostgreSQL + Judge Worker + Next.js). Tests run in order and share state.
  */
-import { spawnSync } from "node:child_process";
+import { spawn, spawnSync } from "node:child_process";
+import path from "node:path";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { prisma } from "@dalaoqu/database";
 import { Client, uid, until } from "./helpers";
@@ -598,6 +599,42 @@ describe("optional services", () => {
     const kk = new Client();
     kk.cookies.set("dq_lang", "kk");
     expect((await kk.get("/login")).text).toContain("DalaOqu жүйесіне");
+  });
+  it("worker restart: a job lost by the worker is re-sent and judged", async () => {
+    const killTree = (pid: number) => {
+      if (process.platform === "win32") spawnSync("taskkill", ["/pid", String(pid), "/T", "/F"], { stdio: "ignore" });
+      else {
+        try {
+          process.kill(pid);
+        } catch {
+          /* gone */
+        }
+      }
+    };
+    const workerUrl = process.env.JUDGE_WORKER_URL!;
+    const room = await tA.post("rooms", { assessmentId: st.asmt });
+    expect(room.status).toBe(201);
+    const s5 = new Client("student-restart");
+    await s5.post(`rooms/${room.body.data.code}/join`, { displayName: "Restart" });
+    await tA.post(`rooms/${room.body.data.id}/start`);
+    const apSum = (await s5.get("exam/problems")).body.data.find((p: any) => p.title === "Sum").assessmentProblemId;
+    // slow but correct: ~1.2 s per test keeps the job running while the worker is killed
+    const slow = "import time\ntime.sleep(1.2)\na, b = map(int, input().split())\nprint(a + b)\n";
+    const sub = await s5.post("submissions/submit", { assessmentProblemId: apSum, language: "PYTHON", source: slow, idempotencyKey: uid() + uid() });
+    expect(sub.status).toBe(201);
+    await until(() => prisma.judgeJob.findFirstOrThrow({ where: { submissionId: sub.body.data.id } }), (j) => j.status === "DISPATCHED", 20_000, 200);
+    killTree(Number(process.env.E2E_WORKER_PID)); // worker loses its in-memory queue
+    await until(() => fetch(`${workerUrl}/health`).then(() => false, () => true), (down) => down, 20_000, 300);
+    expect((await s5.get(`submissions/${sub.body.data.id}/status`)).body.data.verdict).toBe("PENDING");
+    // new worker process on the same port
+    const fresh = spawn("node", ["--import", "tsx", "src/server.ts"], { cwd: path.resolve("apps/judge-worker"), env: process.env, stdio: "ignore", shell: process.platform === "win32" });
+    process.env.E2E_WORKER_PID = String(fresh.pid);
+    await until(() => fetch(`${workerUrl}/health`).then((r) => r.ok, () => false), (ok) => ok, 30_000, 500);
+    const v = await until(() => s5.get(`submissions/${sub.body.data.id}/status`), (r) => r.body.data.verdict !== "PENDING", 120_000, 1000);
+    expect(v.body.data.verdict).toBe("ACCEPTED");
+    expect(v.body.data.points).toBe(3);
+    expect(v.body.data.attemptNumber).toBe(1); // the re-send did not cost an extra attempt
+    await tA.post(`rooms/${room.body.data.id}/end`);
   });
   it("worker unavailable → submissions stay queued, status is reported", async () => {
     const pid = Number(process.env.E2E_WORKER_PID);

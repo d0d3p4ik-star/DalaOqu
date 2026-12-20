@@ -47,7 +47,8 @@
       "room_expired": "Емтихан уақыты бітті",
       "room_participant_joined": "№{number} қатысушы қосылды",
       "room_participant_left": "№{number} қатысушы шықты",
-      "room_participant_rejoined": "№{number} қатысушы қайта қосылды"
+      "room_participant_rejoined": "№{number} қатысушы қайта қосылды",
+      "teacher_joined": "Сіз мектепке қосылдыңыз"
     },
     "judge": {
       "online": "Тексеру жұмыс істеп тұр",

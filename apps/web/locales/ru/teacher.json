@@ -47,7 +47,8 @@
       "room_expired": "Время экзамена истекло",
       "room_participant_joined": "Подключился участник №{number}",
       "room_participant_left": "Участник №{number} вышел",
-      "room_participant_rejoined": "Участник №{number} переподключился"
+      "room_participant_rejoined": "Участник №{number} переподключился",
+      "teacher_joined": "Вы присоединились к школе"
     },
     "judge": {
       "online": "Проверка работает",
