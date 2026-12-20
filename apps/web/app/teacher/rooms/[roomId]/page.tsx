@@ -79,7 +79,7 @@ export default function LiveRoomPage({ params }: { params: Promise<{ roomId: str
   const toast = useToast();
   const { data: room, reload: reloadRoom, setData: setRoom } = useApi<Room>(`rooms/${roomId}`, { pollMs: 10000 });
   const live = room ? room.status !== "ENDED" : true;
-  const { data: parts } = useApi<{ status: string; timer: TimerView | null; participants: Participant[] }>(`rooms/${roomId}/participants`, { pollMs: live ? 2500 : undefined });
+  const { data: parts, reload: reloadParts } = useApi<{ status: string; timer: TimerView | null; participants: Participant[] }>(`rooms/${roomId}/participants`, { pollMs: live ? 2500 : undefined });
   const { data: feed } = useApi<{ items: FeedItem[] }>(room ? `assessments/${room.assessment.id}/submissions?roomId=${roomId}&take=25` : null, { pollMs: live ? 3000 : undefined });
   const [confirmEnd, setConfirmEnd] = useState(false);
   const [confirmDelete, setConfirmDelete] = useState(false);
@@ -90,9 +90,11 @@ export default function LiveRoomPage({ params }: { params: Promise<{ roomId: str
   const [qr, setQr] = useState<string | null>(null);
   const [selected, setSelected] = useState<string | null>(null);
   const act = useAction();
-  const timer = parts?.timer ?? room?.timer ?? null;
+  // Once the room has ended, the room record is authoritative (participant polling stops then).
+  const ended = room?.status === "ENDED";
+  const timer = (ended ? room?.timer : parts?.timer ?? room?.timer) ?? null;
   const remaining = useServerTimer(timer);
-  const status = (parts?.status as Room["status"]) ?? room?.status;
+  const status = ended ? "ENDED" : ((parts?.status as Room["status"]) ?? room?.status);
 
   const inviteUrl = typeof window !== "undefined" && room ? `${window.location.origin}/join?code=${room.code}` : "";
   useEffect(() => {
@@ -120,15 +122,19 @@ export default function LiveRoomPage({ params }: { params: Promise<{ roomId: str
     seen.current = next;
   }, [parts, toast, t]);
 
-  // room status changes (e.g. automatic end at expiry) → refresh header
+  // room status changes seen by the participant poll (e.g. automatic end at expiry) → refresh header once
+  const lastPartsStatus = useRef<string | null>(null);
   useEffect(() => {
-    if (room && parts && parts.status !== room.status) reloadRoom();
+    if (!room || !parts || room.status === "ENDED") return;
+    if (parts.status !== room.status && lastPartsStatus.current !== parts.status) reloadRoom();
+    lastPartsStatus.current = parts.status;
   }, [parts, room, reloadRoom]);
 
   const control = (action: "start" | "pause" | "resume" | "end") =>
     act.run(async () => {
       const r = await api<Room>(`rooms/${roomId}/${action}`, { body: {} });
       setRoom(r);
+      reloadParts();
       setConfirmEnd(false);
     });
 
