@@ -3,7 +3,7 @@ import { Check, CircleDot, Play, Send } from "lucide-react";
 import type { VerdictCode } from "@dalaoqu/shared";
 import { Badge, VerdictBadge } from "@/components/ui/badge";
 import { Wordmark } from "@/components/brand";
-import { useT } from "@/lib/i18n/client";
+import { useI18n, useT } from "@/lib/i18n/client";
 import { cx } from "@/lib/format";
 
 /**
@@ -97,15 +97,16 @@ export function ExamPreview() {
   );
 }
 
-const ROWS: { name: string; cells: ("ok" | "ok1" | "fail2" | "pending" | "")[]; pts: number; verdict: VerdictCode }[] = [
-  { name: "Айгерим С.", cells: ["ok", "ok", "ok1", ""], pts: 8, verdict: "ACCEPTED" },
-  { name: "Бекзат Н.", cells: ["ok", "ok1", "pending", ""], pts: 5, verdict: "PENDING" },
-  { name: "Дана К.", cells: ["ok1", "fail2", "", ""], pts: 2, verdict: "WRONG_ANSWER" },
-  { name: "Тимур А.", cells: ["ok", "", "", ""], pts: 3, verdict: "COMPILATION_ERROR" },
+const ROWS: { name: string; latin: string; cells: ("ok" | "ok1" | "fail2" | "pending" | "")[]; pts: number; verdict: VerdictCode }[] = [
+  { name: "Айгерим С.", latin: "Aigerim S.", cells: ["ok", "ok", "ok1", ""], pts: 8, verdict: "ACCEPTED" },
+  { name: "Бекзат Н.", latin: "Bekzat N.", cells: ["ok", "ok1", "pending", ""], pts: 5, verdict: "PENDING" },
+  { name: "Дана К.", latin: "Dana K.", cells: ["ok1", "fail2", "", ""], pts: 2, verdict: "WRONG_ANSWER" },
+  { name: "Тимур А.", latin: "Timur A.", cells: ["ok", "", "", ""], pts: 3, verdict: "COMPILATION_ERROR" },
 ];
 
 export function MonitorPreview() {
   const t = useT();
+  const { locale } = useI18n();
   return (
     <div className="overflow-hidden rounded-xl border border-line bg-card">
       <div className="flex items-center justify-between border-b border-line px-4 py-2.5">
@@ -126,7 +127,7 @@ export function MonitorPreview() {
             <tr key={r.name} className="border-b border-line last:border-0">
               <td className="px-4 py-2.5">
                 <span className="mr-2 inline-block size-1.5 rounded-full bg-success align-middle" />
-                {r.name}
+                {locale === "en" ? r.latin : r.name}
               </td>
               {r.cells.map((c, i) => (
                 <td key={i} className="px-2 py-2.5 text-center font-mono">
