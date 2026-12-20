@@ -1,14 +1,14 @@
 "use client";
 import { useState } from "react";
 import { useRouter } from "next/navigation";
-import { PenLine, RefreshCw, Sparkles } from "lucide-react";
+import { ExternalLink, PenLine, RefreshCw, Save, Sparkles } from "lucide-react";
 import { Card, CardBody, CardHeader } from "@/components/ui/card";
 import { Button, ButtonLink } from "@/components/ui/button";
 import { Field, FormError, Input, Select, Textarea } from "@/components/ui/form";
 import { Badge } from "@/components/ui/badge";
 import { Alert, LoadingBlock, PageHeader, Spinner } from "@/components/ui/misc";
 import { ProblemStatement } from "@/components/exam/problem-statement";
-import { AI_DRAFT_KEY, type AiDraft } from "@/components/teacher/problem-editor";
+import { AI_DRAFT_KEY, aiDraftPayload, type AiDraft } from "@/components/teacher/problem-editor";
 import { api } from "@/lib/client/api";
 import { useAction, useApi } from "@/lib/client/hooks";
 import { useI18n } from "@/lib/i18n/client";
@@ -23,6 +23,11 @@ interface Status {
 interface Generated extends AiDraft {
   validation: { ok: boolean; issues: { level: string; code: string; test?: number }[]; hiddenCount: number; sampleCount: number };
 }
+
+type SaveState =
+  | { state: "saving" | "checking"; id?: string }
+  | { state: "published" | "draft"; id: string }
+  | { state: "error"; id?: string; message: string };
 
 export default function AiGeneratorPage() {
   const { t, locale } = useI18n();
@@ -40,10 +45,42 @@ export default function AiGeneratorPage() {
   });
   const [results, setResults] = useState<Generated[] | null>(null);
   const gen = useAction();
+  /** Per generated problem: save progress and outcome. */
+  const [saved, setSaved] = useState<Record<number, SaveState>>({});
+  const setSave = (i: number, s: SaveState) => setSaved((m) => ({ ...m, [i]: s }));
+
+  /** One click: save as draft → run the reference solution on the judge → publish if it passes. */
+  const saveToBank = async (p: Generated, i: number) => {
+    if (saved[i] && saved[i]!.state !== "error") return;
+    const { validation: _v, ...draft } = p;
+    try {
+      setSave(i, { state: "saving" });
+      const created = await api<{ id: string }>("problems", { body: aiDraftPayload(draft) });
+      setSave(i, { state: "checking", id: created.id });
+      const { jobId } = await api<{ jobId: string }>(`problems/${created.id}/test-reference-solution`, { body: {} });
+      let run: { state: string; passed?: boolean } = { state: "queued" };
+      for (let k = 0; k < 90 && !["done", "failed"].includes(run.state); k++) {
+        await new Promise((r) => setTimeout(r, 2000));
+        run = await api(`problems/${created.id}/test-reference-solution?jobId=${jobId}`);
+      }
+      if (run.state === "done" && run.passed) {
+        await api(`problems/${created.id}/publish`, { body: {} });
+        setSave(i, { state: "published", id: created.id });
+      } else {
+        setSave(i, { state: "draft", id: created.id });
+      }
+    } catch (e) {
+      setSave(i, { state: "error", id: saved[i]?.id, message: (e as Error).message });
+    }
+  };
+  const saveAll = async () => {
+    for (const [i, p] of (results ?? []).entries()) if (!saved[i] || saved[i]!.state === "error") await saveToBank(p, i);
+  };
 
   const generate = () =>
     gen.run(async () => {
       setResults(null);
+      setSaved({});
       const r = await api<{ problems: Generated[] }>("ai/problems/generate", {
         body: {
           ...f,
@@ -132,6 +169,13 @@ export default function AiGeneratorPage() {
                 <Spinner label={t("teacher.ai.generating")} />
               </Card>
             )}
+            {results && results.length > 1 && (
+              <div className="flex justify-end">
+                <Button icon={<Save className="size-4" />} onClick={saveAll} disabled={results.every((_, i) => saved[i] && saved[i]!.state !== "error")}>
+                  {t("teacher.ai.saveAll", { n: results.length })}
+                </Button>
+              </div>
+            )}
             {results?.map((p, i) => (
               <Card key={i}>
                 <CardHeader
@@ -141,11 +185,29 @@ export default function AiGeneratorPage() {
                     <>
                       {p.validation.ok ? <Badge tone="success">{t("teacher.ai.structureOk")}</Badge> : <Badge tone="warning">{t("teacher.ai.needsReview")}</Badge>}
                       <Button size="sm" variant="secondary" icon={<RefreshCw className="size-3.5" />} onClick={generate} disabled={gen.busy}>{t("teacher.ai.regenerate")}</Button>
-                      <Button size="sm" icon={<PenLine className="size-3.5" />} onClick={() => openInEditor(p)}>{t("teacher.ai.reviewEdit")}</Button>
+                      <Button size="sm" variant="secondary" icon={<PenLine className="size-3.5" />} onClick={() => openInEditor(p)} disabled={!!saved[i] && saved[i]!.state !== "error"}>{t("teacher.ai.reviewEdit")}</Button>
+                      {!saved[i] || saved[i]!.state === "error" ? (
+                        <Button size="sm" icon={<Save className="size-3.5" />} onClick={() => saveToBank(p, i)}>{t("teacher.ai.saveToBank")}</Button>
+                      ) : saved[i]!.state === "saving" || saved[i]!.state === "checking" ? (
+                        <Button size="sm" loading disabled>{t(saved[i]!.state === "saving" ? "teacher.ai.saving" : "teacher.ai.checking")}</Button>
+                      ) : null}
                     </>
                   }
                 />
                 <CardBody>
+                  {saved[i]?.state === "published" && (
+                    <Alert tone="success" className="mb-4">
+                      {t("teacher.ai.savedPublished")}{" "}
+                      <ButtonLink href={`/teacher/problems/${saved[i]!.id}`} size="sm" variant="secondary" className="ml-2" icon={<ExternalLink className="size-3.5" />}>{t("teacher.ai.open")}</ButtonLink>
+                    </Alert>
+                  )}
+                  {saved[i]?.state === "draft" && (
+                    <Alert tone="warning" className="mb-4">
+                      {t("teacher.ai.savedDraft")}{" "}
+                      <ButtonLink href={`/teacher/problems/${saved[i]!.id}`} size="sm" variant="secondary" className="ml-2" icon={<PenLine className="size-3.5" />}>{t("teacher.ai.fix")}</ButtonLink>
+                    </Alert>
+                  )}
+                  {saved[i]?.state === "error" && <Alert tone="error" className="mb-4">{(saved[i] as { message: string }).message}</Alert>}
                   {p.validation.issues.length > 0 && (
                     <ul className="mb-4 space-y-1 text-[12.5px]">
                       {p.validation.issues.map((x, k) => (

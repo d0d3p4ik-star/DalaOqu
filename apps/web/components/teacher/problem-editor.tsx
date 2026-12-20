@@ -179,6 +179,11 @@ function toPayload(v: FormValues, source: "MANUAL" | "AI") {
   };
 }
 
+/** Ready-to-save API payload for an AI draft (used by the one-click "save to bank"). */
+export function aiDraftPayload(d: AiDraft) {
+  return toPayload(toForm(fromAiDraft(d)), "AI");
+}
+
 type TabKey = "statement" | "tests" | "solution" | "validation" | "preview";
 
 interface RefRun {
