@@ -4,6 +4,8 @@ import { requireSuperAdmin } from "@/lib/server/rbac";
 import { audit } from "@/lib/server/audit";
 import { getSchoolOr404, schoolCounts, schoolInputSchema, serializeKey, serializeSchool } from "@/lib/server/admin";
 import { patchSchema } from "@/lib/server/patch";
+import { deleteSchoolCascade } from "@/lib/server/domain/school-delete";
+import { z } from "zod";
 
 type P = { schoolId: string };
 
@@ -41,4 +43,19 @@ export const PATCH = route<P>(async ({ req, params, ip }) => {
   const changed = Object.keys(body).filter((k) => JSON.stringify((before as Record<string, unknown>)[k]) !== JSON.stringify((s as Record<string, unknown>)[k]));
   await audit({ actorId: admin.id, actorLabel: admin.email, action: "school.updated", targetType: "School", targetId: s.id, schoolId: s.id, metadata: { changed }, ip });
   return serializeSchool(s);
+});
+
+/**
+ * DELETE /api/v1/admin/schools/:schoolId — permanently delete the school and all of
+ * its data (teachers, students, classes, problems, exams, submissions, keys, licences).
+ * Requires { confirmSlug } equal to the school's identifier. The audit log is kept.
+ */
+export const DELETE = route<P>(async ({ req, params, ip }) => {
+  const admin = await requireSuperAdmin();
+  const s = await getSchoolOr404(params.schoolId);
+  const body = await readBody(req, z.object({ confirmSlug: z.string().trim().max(64) }), 1024);
+  if (body.confirmSlug !== s.slug) throw E.unprocessable("VALIDATION_ERROR", "Confirmation does not match the school identifier", [{ path: "confirmSlug", message: "CONFIRM_MISMATCH" }]);
+  const counts = await deleteSchoolCascade(s.id);
+  await audit({ actorId: admin.id, actorLabel: admin.email, action: "school.deleted", targetType: "School", targetId: s.id, schoolId: s.id, metadata: { name: s.name, slug: s.slug, deleted: counts }, ip });
+  return { deleted: true, counts };
 });

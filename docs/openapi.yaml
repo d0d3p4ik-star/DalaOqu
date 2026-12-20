@@ -277,6 +277,22 @@ paths:
         '409': { $ref: '#/components/responses/Error' }
         '422': { $ref: '#/components/responses/Error' }
         '429': { $ref: '#/components/responses/Error' }
+    delete:
+      tags: ["Super Admin"]
+      summary: "Permanently delete the school and all its data (teachers, students, classes, problems, exams, submissions, keys, licences). Body { confirmSlug } must equal the school identifier. The audit log is kept."
+      description: "Authorization: SUPER_ADMIN."
+      security: [{ sessionCookie: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, required: [confirmSlug], properties: { confirmSlug: { type: string } } }
+      responses:
+        '200': { $ref: '#/components/responses/Ok' }
+        '401': { $ref: '#/components/responses/Error' }
+        '403': { $ref: '#/components/responses/Error' }
+        '404': { $ref: '#/components/responses/Error' }
+        '422': { $ref: '#/components/responses/Error' }
   /admin/schools/{schoolId}/activate:
     parameters:
       - { name: schoolId, in: path, required: true, schema: { type: string } }

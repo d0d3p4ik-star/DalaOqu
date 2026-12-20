@@ -21,6 +21,7 @@ let s1 = new Client("student1");
 const s2 = new Client("student2");
 
 const st: Record<string, any> = {};
+const st_p1 = () => st.p1;
 
 const HIDDEN_INPUT = "1000000 1\n";
 const HIDDEN_OUTPUT = "1000001\n";
@@ -581,6 +582,59 @@ describe("registered students, suspension and sessions", () => {
     let last = 0;
     for (let i = 0; i < 21; i++) last = (await c.post("auth/login", { identifier: "nobody-" + st.run, password: "wrong-wrong-1" })).status;
     expect(last).toBe(429);
+  });
+});
+
+describe("school deletion", () => {
+  it("deletes a school with all its data; audit log is kept", async () => {
+    const slug = `del-${uid()}`;
+    const sch = await admin.post("admin/schools", { name: `Delete me ${uid()}`, slug, city: "X", country: "X", contactEmail: "x@del.test" });
+    const schoolId = sch.body.data.id;
+    const k1 = (await admin.post("admin/access-keys", { type: "SCHOOL_ACCESS", schoolId })).body.data.keys[0];
+    const k2 = (await admin.post("admin/access-keys", { type: "TEACHER_INVITATION", schoolId })).body.data.keys[0];
+    const t = new Client("teacher-del");
+    const pw = PASS("del");
+    expect((await t.post("auth/register/teacher", { fullName: "Del Teacher", email: `del-${uid()}@t.test`, username: `del_${uid()}`, password: pw, passwordConfirm: pw, schoolKey: k1.rawKey, invitationKey: k2.rawKey })).status).toBe(201);
+    const teacher = await prisma.user.findFirstOrThrow({ where: { schoolId } });
+    const cls = await t.post("classes", { name: "D1" });
+    await t.post("classes/import", { classId: cls.body.data.id, csv: "ФИО\nУченик Один\n", commit: true });
+    const pr = await t.post("problems", { title: "Del", statement: "a+b", referenceSolution: REF_PY, referenceLanguage: "PYTHON", tests: [{ input: "1 2\n", expectedOutput: "3\n", isSample: true }, { input: "2 2\n", expectedOutput: "4\n" }] });
+    await t.post(`problems/${pr.body.data.id}/publish`);
+    const as = await t.post("assessments", { title: "Del exam", language: "PYTHON", durationMinutes: 10, problems: [{ problemId: pr.body.data.id, position: 1, points: 3 }] });
+    await t.post(`assessments/${as.body.data.id}/publish`);
+    const room = await t.post("rooms", { assessmentId: as.body.data.id });
+    const st = new Client("student-del");
+    await st.post(`rooms/${room.body.data.code}/join`, { displayName: "Del Student" });
+    await t.post(`rooms/${room.body.data.id}/start`);
+    const ap = (await st.get("exam/problems")).body.data[0].assessmentProblemId;
+    const sub = await st.post("submissions/submit", { assessmentProblemId: ap, language: "PYTHON", source: REF_PY, idempotencyKey: uid() + uid() });
+    await verdictOf(st, sub.body.data.id);
+    await t.post(`rooms/${room.body.data.id}/end`);
+    const auditBefore = await prisma.adminAuditLog.count({ where: { schoolId } });
+    expect(auditBefore).toBeGreaterThan(0);
+
+    // only the Super Admin, and only with the right confirmation
+    expect((await t.req("DELETE", `admin/schools/${schoolId}`, { confirmSlug: slug })).status).toBe(403);
+    expect((await admin.req("DELETE", `admin/schools/${schoolId}`, { confirmSlug: "wrong" })).status).toBe(422);
+    const del = await admin.req("DELETE", `admin/schools/${schoolId}`, { confirmSlug: slug });
+    expect(del.status).toBe(200);
+    expect(del.body.data.counts.submissions).toBe(1);
+
+    expect(await prisma.school.findUnique({ where: { id: schoolId } })).toBeNull();
+    expect(await prisma.user.count({ where: { schoolId } })).toBe(0);
+    expect(await prisma.problem.count({ where: { schoolId } })).toBe(0);
+    expect(await prisma.assessment.count({ where: { schoolId } })).toBe(0);
+    expect(await prisma.student.count({ where: { schoolId } })).toBe(0);
+    expect(await prisma.accessKey.count({ where: { schoolId } })).toBe(0);
+    expect(await prisma.submission.count({ where: { id: sub.body.data.id } })).toBe(0);
+    // audit history kept (account link removed, label kept), still append-only
+    expect(await prisma.adminAuditLog.count({ where: { schoolId } })).toBeGreaterThanOrEqual(auditBefore);
+    expect(await prisma.adminAuditLog.count({ where: { actorId: teacher.id } })).toBe(0);
+    expect(await prisma.adminAuditLog.count({ where: { action: "school.deleted", targetId: schoolId } })).toBe(1);
+    await expect(prisma.adminAuditLog.updateMany({ where: { schoolId }, data: { action: "tampered" } })).rejects.toThrow();
+    // the deleted teacher can no longer sign in; other schools untouched
+    expect((await t.get("auth/me")).status).toBe(401);
+    expect((await tA.get(`problems/${st_p1()}`)).status).toBe(200);
   });
 });
 

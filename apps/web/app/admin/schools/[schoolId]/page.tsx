@@ -15,6 +15,7 @@ import { useAction, useApi } from "@/lib/client/hooks";
 import { useI18n } from "@/lib/i18n/client";
 import { fmtDate, fmtDateTime } from "@/lib/format";
 import { KeyRowActions, KeyValueCell } from "@/components/admin/key-actions";
+import { DeleteSchoolCard } from "@/components/admin/delete-school";
 import { KeyGenerateDialog, SchoolFormDialog, type SchoolRow } from "../../admin-dialogs";
 
 interface KeyRow {
@@ -192,6 +193,7 @@ export default function SchoolDetailPage({ params }: { params: Promise<{ schoolI
         )}
       </Card>
 
+      <DeleteSchoolCard school={data} />
       <SchoolFormDialog open={editing} onClose={() => setEditing(false)} school={data} onSaved={() => { toast(t("common.saved")); reload(); }} />
       <KeyGenerateDialog open={genKeys} onClose={() => setGenKeys(false)} schoolId={data.id} onGenerated={reload} />
       <ConfirmDialog

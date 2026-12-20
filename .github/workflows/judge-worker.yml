@@ -44,6 +44,8 @@ jobs:
           sleep 4; docker logs cmd
           node scripts/judge-container-smoke.mjs http://127.0.0.1:3000
           ! docker logs cmd 2>&1 | grep -q "non-root user"
+          # temporary job directories are removed after every job
+          left=$(docker exec cmd sh -c 'ls -A /tmp/judge 2>/dev/null | wc -l'); echo "job dirs left: $left"; test "$left" = 0
 
       # 2) like a PaaS whose Start Command is `npm start`
       - name: Run with `npm start` override
