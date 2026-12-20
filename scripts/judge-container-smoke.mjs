@@ -9,7 +9,10 @@ const expectSeparateUsers = process.env.EXPECT_SEPARATE_USERS !== "0";
 let failed = 0;
 const ok = (name, cond, extra = "") => {
   console.log(`${cond ? "PASS" : "FAIL"}  ${name}${extra ? "  — " + extra : ""}`);
-  if (!cond) failed++;
+  if (!cond) {
+    failed++;
+    if (process.env.GITHUB_ACTIONS) console.log(`::error title=judge smoke (${base})::${name} — ${String(extra).replace(/[\r\n]+/g, " ").slice(0, 300)}`);
+  }
 };
 
 async function signed(method, path, body = "") {
@@ -74,15 +77,18 @@ def ppid(p):
 mine = set(); p = os.getpid()
 while p > 1:
     mine.add(p); p = ppid(p)
-n = 0
+n = 0; found = []
 for pid in os.listdir('/proc'):
     if not pid.isdigit() or int(pid) in mine: continue
     try:
-        uid = int([l for l in open(f'/proc/{pid}/status') if l.startswith('Uid:')][0].split()[1])
-        if uid >= 20000: n += 1
+        st = open(f'/proc/{pid}/status').read()
+        uid = int([l for l in st.splitlines() if l.startswith('Uid:')][0].split()[1])
+        if uid >= 20000:
+            n += 1
+            found.append([l for l in st.splitlines() if l.startswith('State:')][0].split()[1] + ':' + open(f'/proc/{pid}/comm').read().strip())
     except Exception: pass
-print(n)`);
-if (expectSeparateUsers) ok("no sandbox processes survive previous jobs", r.tests?.[0]?.stdout.trim() === "0", r.tests?.[0]?.stdout.trim());
+print(n, ' '.join(found))`);
+if (expectSeparateUsers) ok("no sandbox processes survive previous jobs", r.tests?.[0]?.stdout.trim() === "0", r.tests?.[0]?.stdout.trim() ?? JSON.stringify(r).slice(0, 200));
 r = await run("after", "PYTHON", "print('fine')\n");
 ok("next job runs normally", r.tests?.[0]?.stdout.trim() === "fine");
 

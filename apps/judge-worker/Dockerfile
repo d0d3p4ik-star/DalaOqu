@@ -23,7 +23,7 @@ RUN npx esbuild apps/judge-worker/src/server.ts --bundle --platform=node --targe
 # ── runtime ──
 FROM node:22-bookworm-slim
 RUN apt-get update \
- && apt-get install -y --no-install-recommends g++ python3 time util-linux ca-certificates \
+ && apt-get install -y --no-install-recommends g++ python3 time util-linux ca-certificates tini \
  && rm -rf /var/lib/apt/lists/* \
  && for i in $(seq 0 15); do \
       groupadd -g $((20000 + i)) sbx$i && useradd -u $((20000 + i)) -g $((20000 + i)) -M -s /usr/sbin/nologin sbx$i; \
@@ -32,7 +32,7 @@ WORKDIR /app
 COPY --from=build /out/server.js /app/server.js
 # Safety net for hosts that run `npm start` instead of the image CMD
 # (e.g. a PaaS Start Command auto-filled for Node repositories).
-RUN printf '%s\n' '{"name":"dalaoqu-judge-worker","private":true,"scripts":{"start":"node /app/server.js"}}' > /app/package.json
+RUN printf '%s\n' '{"name":"dalaoqu-judge-worker","private":true,"scripts":{"start":"tini -s -- node /app/server.js"}}' > /app/package.json
 # PaaS hosts route to PORT (EthioDeploy: 3000). docker-compose sets PORT=4100 itself.
 ENV NODE_ENV=production \
     PORT=3000 \
@@ -45,4 +45,7 @@ EXPOSE 3000
 HEALTHCHECK --interval=30s --timeout=5s --start-period=10s CMD node -e "fetch('http://127.0.0.1:'+(process.env.PORT||3000)+'/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"
 # The supervisor runs as root inside the container ONLY to switch judged programs to
 # unprivileged UIDs; docker-compose drops every other capability.
+# tini reaps orphaned processes of judged programs (Node as PID 1 would leave zombies
+# that count against the sandbox process limit); -s also works when not PID 1.
+ENTRYPOINT ["/usr/bin/tini", "-s", "--"]
 CMD ["node", "/app/server.js"]
