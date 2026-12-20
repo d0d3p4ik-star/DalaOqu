@@ -61,6 +61,11 @@ export function ExamWorkspace({ state, offline, onCurrentChange, refresh }: { st
   const pendingKey = useRef<string | null>(null);
   const integrity = useIntegrity({ active: running, trackFocus: a.security.trackFocus, fullscreen: a.security.fullscreen });
   const remaining = useServerTimer(state.timer);
+  // Left fullscreen during a running exam that requires it → blocking notice until the student returns.
+  const fullscreenLock = a.security.fullscreen && running && integrity.fullscreenSupported && integrity.fullscreenLost && !integrity.isFullscreen;
+  useEffect(() => {
+    if (fullscreenLock) (document.activeElement as HTMLElement | null)?.blur?.(); // no typing behind the lock
+  }, [fullscreenLock]);
 
   // initial problem + drafts (server draft, or a newer local copy, or the starter template)
   useEffect(() => {
@@ -491,8 +496,31 @@ export function ExamWorkspace({ state, offline, onCurrentChange, refresh }: { st
           </>
         }
       />
+      <AnimatePresence>
+        {fullscreenLock && (
+          <motion.div
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            className="fixed inset-0 z-[60] flex items-center justify-center bg-ink/80 p-4 backdrop-blur-[2px]"
+            role="alertdialog"
+            aria-modal="true"
+            aria-labelledby="fs-lock-title"
+          >
+            <motion.div initial={{ y: 8, opacity: 0 }} animate={{ y: 0, opacity: 1 }} className="w-full max-w-md rounded-xl border border-line bg-card p-6 text-center shadow-[var(--shadow-pop)]">
+              <TriangleAlert className="mx-auto size-7 text-warning" />
+              <h2 id="fs-lock-title" className="mt-3 text-[17px] font-semibold">{t("exam.fullscreenLock.title")}</h2>
+              <p className="mt-2 text-[13.5px] leading-relaxed text-muted">{t("exam.fullscreenLock.text")}</p>
+              <Button size="lg" className="mt-5 w-full" icon={<Maximize className="size-4" />} onClick={() => void integrity.requestFullscreen()}>
+                {t("exam.fullscreenLock.return")}
+              </Button>
+              <p className="mt-3 text-[12px] text-muted">{t("exam.fullscreenLock.note")}</p>
+            </motion.div>
+          </motion.div>
+        )}
+      </AnimatePresence>
       <Dialog
-        open={!!integrity.notice}
+        open={!!integrity.notice && !(fullscreenLock && integrity.notice?.type === "FULLSCREEN_EXIT")}
         onClose={integrity.clearNotice}
         size="sm"
         title={

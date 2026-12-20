@@ -33,6 +33,9 @@ function isActive(pathname: string, item: NavItem) {
   return pathname === item.href || pathname.startsWith(item.href + "/");
 }
 
+/** The logo leads to the signed-in user's main page. */
+const homeHref = (role: string) => (role === "SUPER_ADMIN" ? "/admin" : role === "TEACHER" ? "/teacher" : "/student");
+
 function Sidebar({ areaLabel, sections, user, onNavigate }: { areaLabel: string; sections: NavSection[]; user: ShellUser; onNavigate?: () => void }) {
   const pathname = usePathname();
   const router = useRouter();
@@ -44,7 +47,7 @@ function Sidebar({ areaLabel, sections, user, onNavigate }: { areaLabel: string;
   return (
     <div className="flex h-full flex-col">
       <div className="px-4 pt-5 pb-4">
-        <Wordmark size="md" href={null} />
+        <Wordmark size="md" href={homeHref(user.role)} />
         <div className="mt-1.5 text-[11.5px] font-medium uppercase tracking-[0.07em] text-muted">{areaLabel}</div>
       </div>
       {user.schoolName && (
@@ -135,7 +138,7 @@ export function AppShell({
         <Sidebar areaLabel={areaLabel} sections={sections} user={user} />
       </aside>
       <div className="flex items-center justify-between border-b border-line px-4 py-3 lg:hidden">
-        <Wordmark size="sm" href={null} />
+        <Wordmark size="sm" href={homeHref(user.role)} />
         <button onClick={() => setOpen(true)} className="rounded-md p-1.5 hover:bg-subtle" aria-label="Menu">
           <Menu className="size-5" />
         </button>

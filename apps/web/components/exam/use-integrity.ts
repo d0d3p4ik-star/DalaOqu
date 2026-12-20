@@ -17,6 +17,9 @@ export interface IntegrityNotice {
 export function useIntegrity(opts: { active: boolean; trackFocus: boolean; fullscreen: boolean }) {
   const [notice, setNotice] = useState<IntegrityNotice | null>(null);
   const [isFullscreen, setIsFullscreen] = useState(false);
+  /** The student was in fullscreen and left it; stays true until they return. */
+  const [fullscreenLost, setFullscreenLost] = useState(false);
+  const fsRef = useRef(false);
   const hiddenAt = useRef<number | null>(null);
   const blurAt = useRef<number | null>(null);
   const activeRef = useRef(opts.active);
@@ -56,10 +59,13 @@ export function useIntegrity(opts: { active: boolean; trackFocus: boolean; fulls
     };
     const onFs = () => {
       const fs = !!document.fullscreenElement;
-      setIsFullscreen((prev) => {
-        if (prev && !fs && opts.fullscreen) report("FULLSCREEN_EXIT");
-        return fs;
-      });
+      if (fsRef.current && !fs && opts.fullscreen) {
+        report("FULLSCREEN_EXIT");
+        setFullscreenLost(true);
+      }
+      if (fs) setFullscreenLost(false);
+      fsRef.current = fs;
+      setIsFullscreen(fs);
     };
     document.addEventListener("visibilitychange", onVisibility);
     window.addEventListener("blur", onBlur);
@@ -87,5 +93,6 @@ export function useIntegrity(opts: { active: boolean; trackFocus: boolean; fulls
     if (chars >= 200) report("PASTE_LARGE");
   }, [report]);
 
-  return { notice, clearNotice: () => setNotice(null), isFullscreen, requestFullscreen, declineFullscreen, reportPaste };
+  const fullscreenSupported = typeof document !== "undefined" && !!document.fullscreenEnabled;
+  return { notice, clearNotice: () => setNotice(null), isFullscreen, fullscreenLost, fullscreenSupported, requestFullscreen, declineFullscreen, reportPaste };
 }
