@@ -543,19 +543,19 @@ export function ExamWorkspace({ state, offline, onCurrentChange, refresh }: { st
 
 function RunOutput({ run }: { run: RunResult | null }) {
   const { t } = useI18n();
-  if (!run) return <span className="text-[#6f7d74]">{t("exam.console.runHint")}</span>;
+  if (!run) return <span className="font-sans text-[#6f7d74]">{t("exam.console.runHint")}</span>;
   if (run.state === "queued" || run.state === "running")
     return (
-      <span className="inline-flex items-center gap-2 text-[#9aa69e]">
+      <span className="inline-flex items-center gap-2 font-sans text-[#9aa69e]">
         <Loader2 className="size-3.5 animate-spin" />
         {run.workerUnavailable ? t("exam.console.waitingForJudge") : t("exam.console.running")}
       </span>
     );
-  if (run.state === "failed") return <span className="text-[#f0b4b4]">{t(`errors.${run.error === "JUDGE_UNAVAILABLE" ? "JUDGE_UNAVAILABLE" : run.error === "RATE_LIMITED" ? "RATE_LIMITED" : run.error === "SUBMISSION_PENDING" ? "SUBMISSION_PENDING" : "INTERNAL_ERROR"}`)}</span>;
+  if (run.state === "failed") return <span className="font-sans text-[#f0b4b4]">{t(`errors.${run.error === "JUDGE_UNAVAILABLE" ? "JUDGE_UNAVAILABLE" : run.error === "RATE_LIMITED" ? "RATE_LIMITED" : run.error === "SUBMISSION_PENDING" ? "SUBMISSION_PENDING" : "INTERNAL_ERROR"}`)}</span>;
   if (run.compile && !run.compile.ok)
     return (
       <div>
-        <div className="mb-1 text-[#f0c9a8]">{t("verdict.COMPILATION_ERROR")}</div>
+        <div className="mb-1 font-sans text-[#f0c9a8]">{t("verdict.COMPILATION_ERROR")}</div>
         <pre className="whitespace-pre-wrap text-[#f0c9a8]">{run.compile.output}</pre>
       </div>
     );
@@ -568,11 +568,11 @@ function RunOutput({ run }: { run: RunResult | null }) {
   };
   return (
     <div>
-      <div className={cx("mb-2 text-[11.5px]", run.status === "OK" ? "text-[#9fd3b4]" : "text-[#f0b4b4]")}>
+      <div className={cx("mb-2 font-sans text-[11.5px]", run.status === "OK" ? "text-[#9fd3b4]" : "text-[#f0b4b4]")}>
         {statusLabel[run.status ?? ""] ?? run.status}
         {run.timeMs != null && ` · ${run.timeMs} ${t("common.ms")}`}
       </div>
-      <pre className="whitespace-pre-wrap">{run.stdout || <span className="text-[#6f7d74]">{t("exam.console.noOutput")}</span>}</pre>
+      <pre className="whitespace-pre-wrap">{run.stdout || <span className="font-sans text-[#6f7d74]">{t("exam.console.noOutput")}</span>}</pre>
       {run.stderr && <pre className="mt-2 whitespace-pre-wrap text-[#f0b4b4]">{run.stderr}</pre>}
     </div>
   );
