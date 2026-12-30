@@ -38,7 +38,8 @@ export async function pageMetadata(path: string, title: string | null, descripti
     title: title ? title : { absolute: fullTitle },
     description,
     keywords: t("public.seo.keywords").split(",").map((k) => k.trim()).filter(Boolean),
-    alternates: { canonical: localizedUrl(path, locale), languages: alt.languages },
+    // Next.js drops the query string of "/" URLs, so the landing page renders its own <SeoLinks />.
+    ...(path === "/" ? {} : { alternates: { canonical: localizedUrl(path, locale), languages: alt.languages } }),
     openGraph: {
       type: "website",
       siteName: "DalaOqu",
@@ -47,7 +48,8 @@ export async function pageMetadata(path: string, title: string | null, descripti
       url: localizedUrl(path, locale),
       locale: OG_LOCALE[locale],
       alternateLocale: LOCALES.filter((l) => l !== locale).map((l) => OG_LOCALE[l]),
+      images: [{ url: `${siteUrl()}/opengraph-image`, width: 1200, height: 630, alt: "DalaOqu" }],
     },
-    twitter: { card: "summary_large_image", title: title ? `${title} · DalaOqu` : fullTitle, description },
+    twitter: { card: "summary_large_image", title: title ? `${title} · DalaOqu` : fullTitle, description, images: [`${siteUrl()}/opengraph-image`] },
   };
 }

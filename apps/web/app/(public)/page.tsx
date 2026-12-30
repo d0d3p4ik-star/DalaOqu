@@ -17,7 +17,7 @@ import {
 } from "lucide-react";
 import { STARTER_CODE } from "@dalaoqu/shared";
 import { getT } from "@/lib/i18n/server";
-import { pageMetadata, siteUrl } from "@/lib/seo";
+import { languageAlternates, localizedUrl, pageMetadata, siteUrl } from "@/lib/seo";
 import { CREATOR_INSTAGRAM } from "@/components/brand";
 import { ButtonLink } from "@/components/ui/button";
 import { ExamPreview, MonitorPreview } from "@/components/public/product-preview";
@@ -77,6 +77,11 @@ export default async function Landing() {
 
   return (
     <div>
+      {/* canonical + hreflang for the landing page (React hoists these into <head>) */}
+      <link rel="canonical" href={localizedUrl("/", locale)} />
+      {Object.entries(languageAlternates("/").languages).map(([l, href]) => (
+        <link key={l} rel="alternate" hrefLang={l} href={href} />
+      ))}
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd).replace(/</g, "\\u003c") }} />
       {/* 2. Hero */}
       <section className="relative overflow-hidden border-b border-line">
