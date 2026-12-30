@@ -1,10 +1,11 @@
 import { getT } from "@/lib/i18n/server";
+import { pageMetadata } from "@/lib/seo";
 import { ButtonLink } from "@/components/ui/button";
 import { DocList, DocPage, DocSection } from "@/components/public/doc-page";
 
 export async function generateMetadata() {
   const { t } = await getT();
-  return { title: t("public.nav.features") };
+  return pageMetadata("/features", t("public.nav.features"), "public.seo.featuresDescription");
 }
 
 const SECTIONS = { teachers: 6, students: 5, judge: 5, integrity: 4, admin: 5, language: 4 } as const;

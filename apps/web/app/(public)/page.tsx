@@ -17,13 +17,14 @@ import {
 } from "lucide-react";
 import { STARTER_CODE } from "@dalaoqu/shared";
 import { getT } from "@/lib/i18n/server";
+import { pageMetadata, siteUrl } from "@/lib/seo";
+import { CREATOR_INSTAGRAM } from "@/components/brand";
 import { ButtonLink } from "@/components/ui/button";
 import { ExamPreview, MonitorPreview } from "@/components/public/product-preview";
 import { Reveal } from "@/components/public/reveal";
 
 export async function generateMetadata() {
-  const { t } = await getT();
-  return { title: { absolute: `DalaOqu — ${t("public.hero.title")}` }, description: t("public.hero.text") };
+  return pageMetadata("/", null, "public.seo.description");
 }
 
 function SectionHead({ eyebrow, title, text }: { eyebrow: string; title: string; text?: string }) {
@@ -37,7 +38,27 @@ function SectionHead({ eyebrow, title, text }: { eyebrow: string; title: string;
 }
 
 export default async function Landing() {
-  const { t } = await getT();
+  const { t, locale } = await getT();
+  // Structured data for search engines (organization + the product as an educational web application).
+  const jsonLd = {
+    "@context": "https://schema.org",
+    "@graph": [
+      { "@type": "Organization", "@id": `${siteUrl()}/#org`, name: "DalaOqu", url: siteUrl(), logo: `${siteUrl()}/icon.png`, founder: { "@type": "Person", name: "Amir Yermayan" }, sameAs: [CREATOR_INSTAGRAM] },
+      {
+        "@type": "WebApplication",
+        name: "DalaOqu",
+        url: siteUrl(),
+        applicationCategory: "EducationalApplication",
+        operatingSystem: "Web browser",
+        inLanguage: ["ru", "kk", "en"],
+        description: t("public.seo.description"),
+        keywords: t("public.seo.keywords"),
+        publisher: { "@id": `${siteUrl()}/#org` },
+        audience: { "@type": "EducationalAudience", educationalRole: "teacher" },
+      },
+      { "@type": "WebSite", name: "DalaOqu", url: siteUrl(), inLanguage: locale },
+    ],
+  };
   const features = [
     { icon: FileCode2, k: "problems" },
     { icon: MonitorPlay, k: "rooms" },
@@ -56,6 +77,7 @@ export default async function Landing() {
 
   return (
     <div>
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd).replace(/</g, "\\u003c") }} />
       {/* 2. Hero */}
       <section className="relative overflow-hidden border-b border-line">
         <div className="grid-paper pointer-events-none absolute inset-0 opacity-[0.35] [mask-image:linear-gradient(to_bottom,black,transparent_85%)]" aria-hidden />

@@ -437,6 +437,16 @@
         }
       }
     },
-    "legalNote": "This document describes how the platform works and is not legal advice. The platform operator may supplement it with the requirements of its jurisdiction."
+    "legalNote": "This document describes how the platform works and is not legal advice. The platform operator may supplement it with the requirements of its jurisdiction.",
+    "seo": {
+      "title": "DalaOqu — programming exam platform with automatic code judging",
+      "description": "DalaOqu is an online platform for schools: programming exams in C++ and Python, automatic code judging, a problem bank with hidden tests, AI problem generation, real-time monitoring and student performance analytics.",
+      "keywords": "DalaOqu, programming exam, computer science test, automatic code grading, online judge, code assessment, competitive programming, programming problems, C++, Python, school computer science, platform for teachers, coding exam software, Kazakhstan, online exam, AI problem generation",
+      "featuresDescription": "DalaOqu features: a problem bank with hidden tests, exam rooms with join codes, a server-side timer, automatic C++ and Python judging, monitoring and analytics.",
+      "howDescription": "How a programming exam works in DalaOqu: from creating a problem to automatic judging and final scores.",
+      "aboutDescription": "DalaOqu is a Kazakhstani startup by Amir Yermayan: a programming exam and assessment platform for schools.",
+      "privacyDescription": "DalaOqu privacy policy: what data is processed and how it is protected.",
+      "termsDescription": "Terms of use of the DalaOqu platform for schools, teachers and students."
+    }
   }
 }

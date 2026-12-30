@@ -1,9 +1,10 @@
 import { getT } from "@/lib/i18n/server";
+import { pageMetadata } from "@/lib/seo";
 import { DocList, DocPage, DocSection } from "@/components/public/doc-page";
 
 export async function generateMetadata() {
   const { t } = await getT();
-  return { title: t("public.nav.howItWorks") };
+  return pageMetadata("/how-it-works", t("public.nav.howItWorks"), "public.seo.howDescription");
 }
 
 export default async function HowItWorksPage() {

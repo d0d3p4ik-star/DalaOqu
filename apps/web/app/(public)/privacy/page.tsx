@@ -1,9 +1,10 @@
 import { getT } from "@/lib/i18n/server";
+import { pageMetadata } from "@/lib/seo";
 import { DocList, DocPage, DocSection } from "@/components/public/doc-page";
 
 export async function generateMetadata() {
   const { t } = await getT();
-  return { title: t("public.footer.privacy") };
+  return pageMetadata("/privacy", t("public.footer.privacy"), "public.seo.privacyDescription");
 }
 
 const SECTIONS = { collected: 5, purpose: 4, students: 4, storage: 4, rights: 3 } as const;

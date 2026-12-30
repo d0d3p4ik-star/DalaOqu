@@ -1,10 +1,11 @@
 import { getT } from "@/lib/i18n/server";
+import { pageMetadata } from "@/lib/seo";
 import { AttributionText, CREATOR_INSTAGRAM, BrandLogo, Wordmark } from "@/components/brand";
 import { DocList, DocPage, DocSection } from "@/components/public/doc-page";
 
 export async function generateMetadata() {
   const { t } = await getT();
-  return { title: t("public.nav.about") };
+  return pageMetadata("/about", t("public.nav.about"), "public.seo.aboutDescription");
 }
 
 export default async function AboutPage() {
